@@ -1,0 +1,53 @@
+/* Mahalliy saqlash (localStorage). Keyinchalik bulut (Firebase) bilan birlashtiriladi:
+   merge() har dars bo'yicha eng yaxshi natijani tanlaydi, shuning uchun qurilmalar orasida ma'lumot yo'qolmaydi. */
+const KEY = 'tezyozish.v1';
+const DEF = () => ({
+  v: 1,
+  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false },
+  progress: {}, keys: {}, history: [], last: { layout: 'lotin', lesson: null }, updated: 0
+});
+let data = DEF();
+const subs = new Set();
+try { const raw = localStorage.getItem(KEY); if (raw) data = Object.assign(DEF(), JSON.parse(raw)); data.settings = Object.assign(DEF().settings, data.settings); } catch (e) { /* bo'sh */ }
+
+export const Store = {
+  get data() { return data; },
+  save() { data.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* joy yetmadi */ } subs.forEach(f => f(data)); },
+  on(f) { subs.add(f); return () => subs.delete(f); },
+  setting(k, v) { data.settings[k] = v; this.save(); },
+  lessonResult(layout, lesson, r) {
+    const p = (data.progress[layout] = data.progress[layout] || {});
+    const o = p[lesson.id] || { stars: 0, wpm: 0, acc: 0, tries: 0 };
+    o.tries++; o.at = Date.now();
+    if (r.stars > o.stars || (r.stars === o.stars && r.wpm > o.wpm)) { o.stars = r.stars; o.wpm = Math.round(r.wpm * 10) / 10; o.acc = Math.round(r.acc * 10) / 10; }
+    p[lesson.id] = o;
+    this.addHistory({ layout, lesson: lesson.id, title: lesson.title, mode: 'dars', stars: r.stars, wpm: r.wpm, acc: r.acc, err: r.errors, sec: r.sec });
+    data.last = { layout, lesson: lesson.id };
+    this.save();
+  },
+  addHistory(h) {
+    data.history.push({ at: Date.now(), layout: h.layout, lesson: h.lesson || '', title: h.title || '', mode: h.mode, stars: h.stars || 0,
+      wpm: Math.round(h.wpm * 10) / 10, acc: Math.round(h.acc * 10) / 10, err: h.err, sec: Math.round(h.sec) });
+    if (data.history.length > 300) data.history.splice(0, data.history.length - 300);
+  },
+  addKeys(layout, errMap) {
+    const k = (data.keys[layout] = data.keys[layout] || {});
+    for (const [ch, r] of Object.entries(errMap)) { const o = (k[ch] = k[ch] || { n: 0, e: 0 }); o.n += r.n; o.e += r.e; }
+  },
+  progressOf(layout) { return data.progress[layout] || {}; },
+  merge(remote) {
+    if (!remote) return;
+    for (const [lay, ps] of Object.entries(remote.progress || {})) {
+      const mine = (data.progress[lay] = data.progress[lay] || {});
+      for (const [id, r] of Object.entries(ps)) { const m = mine[id]; if (!m || r.stars > m.stars || (r.stars === m.stars && r.wpm > m.wpm)) mine[id] = r; }
+    }
+    const seen = new Set(data.history.map(h => h.at));
+    (remote.history || []).forEach(h => { if (!seen.has(h.at)) data.history.push(h); });
+    data.history.sort((a, b) => a.at - b.at); data.history = data.history.slice(-300);
+    if ((remote.updated || 0) > data.updated && remote.last) data.last = remote.last;
+    this.save();
+  },
+  exportJSON() { return JSON.stringify(data); },
+  importJSON(txt) { const o = JSON.parse(txt); if (!o || o.v !== 1) throw new Error('format'); data = Object.assign(DEF(), o); data.settings = Object.assign(DEF().settings, o.settings); this.save(); },
+  reset() { data = DEF(); this.save(); }
+};
