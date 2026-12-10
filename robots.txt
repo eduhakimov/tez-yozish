@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://eduhakimov.github.io/tez-yozish/sitemap.xml

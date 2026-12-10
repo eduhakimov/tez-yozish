@@ -8,8 +8,11 @@
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o'g'li">
 <meta name="theme-color" content="#0a0c14">
 <link rel="canonical" href="https://eduhakimov.github.io/tez-yozish/">
-<meta property="og:title" content="Tez yozish"><meta property="og:description" content="O'zbekcha klaviatura trenajyori: lotin, yangi alifbo, kirill."><meta property="og:image" content="https://eduhakimov.github.io/photo.jpg">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon.svg"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website"><meta property="og:locale" content="uz_UZ"><meta property="og:site_name" content="Tez yozish"><meta property="og:url" content="https://eduhakimov.github.io/tez-yozish/">
+<meta property="og:title" content="Tez yozish: klaviaturada tez yozishni o'rganing"><meta property="og:description" content="O'zbekcha klaviatura trenajyori: lotin, yangi alifbo, kirill. Bepul, ro'yxatdan o'tmasdan."><meta property="og:image" content="https://eduhakimov.github.io/tez-yozish/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tez yozish"><meta name="twitter:description" content="O'zbekcha klaviatura trenajyori: lotin, yangi alifbo, kirill."><meta name="twitter:image" content="https://eduhakimov.github.io/tez-yozish/icons/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tez yozish","url":"https://eduhakimov.github.io/tez-yozish/","applicationCategory":"EducationalApplication","operatingSystem":"Any","inLanguage":"uz","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"UZS"},"author":{"@type":"Person","name":"Bahtiyorjon Hakimov"},"description":"O'zbek tilida klaviaturada tez va xatosiz yozishni o'rgatuvchi bepul trenajyor."}</script>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{var d=JSON.parse(localStorage.getItem('tezyozish.v1')||'{}').settings;if(d&&d.theme)document.documentElement.dataset.theme=d.theme==='auto'?(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'):d.theme;if(d&&d.accent)document.documentElement.dataset.accent=d.accent;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
@@ -19,6 +22,15 @@
 <header class="top"><div class="in"><a class="logo" href="#/"><i>Tz</i><span id="brand">Tez yozish</span></a><nav id="nav"></nav><div id="hud"></div><a id="site" href="https://eduhakimov.github.io/" aria-label="Asosiy sayt">Asosiy sayt</a></div></header>
 <main id="app"></main>
 <noscript><p style="padding:24px">JavaScript kerak.</p></noscript>
+<script>
+/* Kutilmagan xatolikda foydalanuvchiga tushunarli xabar (progress saqlanadi, sahifani yangilash yetadi) */
+(function(){var shown=0;function bar(msg,btn,cb,key){if(shown&&!key)return;shown=1;var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;padding:12px 16px;border-radius:14px;background:#161a2e;color:#eef0ff;border:1px solid #3a4280;font:600 14px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 10px 40px #0008';d.innerHTML='<span style="flex:1">'+msg+'</span>';var b=document.createElement('button');b.textContent=btn;b.style.cssText='border:0;border-radius:10px;padding:8px 14px;font:700 13px system-ui;color:#0a0c14;background:linear-gradient(135deg,#a78bfa,#22d3ee);cursor:pointer';b.onclick=function(){d.remove();cb&&cb()};d.appendChild(b);document.body.appendChild(d)}
+addEventListener('error',function(e){if(e.target&&e.target!==window)return;bar("Kutilmagan xatolik yuz berdi. Natijalaringiz saqlangan.","Yangilash",function(){location.reload()})});
+addEventListener('unhandledrejection',function(){bar("Kutilmagan xatolik yuz berdi. Natijalaringiz saqlangan.","Yangilash",function(){location.reload()})});
+/* Telefon/planshet: trenajyor jismoniy klaviatura uchun */
+addEventListener('DOMContentLoaded',function(){try{if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches&&!localStorage.getItem('tez.mobnote')){bar("Bu trenajyor jismoniy klaviatura uchun. Telefonda darslarni ko'rishingiz mumkin, yozish mashqi esa kompyuterda qulay.","Tushunarli",function(){localStorage.setItem('tez.mobnote','1')},1)}}catch(e){}});
+})();
+</script>
 <script type="module" src="js/app.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js")})</script>
 </body>

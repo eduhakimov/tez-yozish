@@ -496,6 +496,8 @@ function settings() {
     <h4>${t('s_acc')}</h4><div id="acc"></div>
     <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div>
     <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
+    <div class="acts"><button class="btn" id="exf">Faylga saqlash</button><button class="btn" id="imf">Fayldan tiklash</button><input type="file" id="imfile" accept="application/json,.json" hidden></div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">Natijalar faqat shu brauzerda saqlanadi. Brauzer tozalansa yoki boshqa qurilmaga o'tsangiz, ularni yo'qotmaslik uchun vaqti-vaqti bilan faylga saqlab qo'ying.</p>
     <textarea id="io" rows="3" placeholder="${t('imp_ph')}" hidden></textarea></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
@@ -506,6 +508,9 @@ function settings() {
   if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
   $('#ex').onclick = () => { const io = $('#io'); io.hidden = false; io.value = Store.exportJSON(); io.select(); try { navigator.clipboard.writeText(io.value); } catch (e) { /* */ } };
   $('#im').onclick = () => { const io = $('#io'); if (io.hidden || !io.value.trim()) { io.hidden = false; io.value = ''; io.focus(); return; } try { Store.importJSON(io.value); applySettings(); settings(); } catch (e) { alert('Format xato'); } };
+  $('#exf').onclick = () => { const a = document.createElement('a'), d = new Date().toISOString().slice(0, 10); a.href = URL.createObjectURL(new Blob([Store.exportJSON()], { type: 'application/json' })); a.download = `tez-yozish-${d}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $('#imf').onclick = () => $('#imfile').click();
+  $('#imfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { if (!confirm("Joriy natijalar shu fayldagilar bilan almashtiriladi. Davom etasizmi?")) return; Store.importJSON(String(r.result)); applySettings(); settings(); } catch (err) { alert("Fayl formati noto'g'ri"); } }; r.readAsText(f); };
   $('#rs').onclick = () => { if (confirm(t('reset_q'))) { Store.reset(); applySettings(); settings(); } };
 }
 

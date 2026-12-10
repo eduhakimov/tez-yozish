@@ -68,6 +68,6 @@ export const Store = {
     this.save();
   },
   exportJSON() { return JSON.stringify(data); },
-  importJSON(txt) { const o = JSON.parse(txt); if (!o || o.v !== 1) throw new Error('format'); data = Object.assign(DEF(), o); data.settings = Object.assign(DEF().settings, o.settings); this.save(); },
+  importJSON(txt) { const o = JSON.parse(txt); if (!o || o.v !== 1) throw new Error('format'); data = Object.assign(DEF(), o); data.settings = Object.assign(DEF().settings, o.settings); data.gm = Object.assign(DEF().gm, o.gm); data.settings.a11y = Object.assign(DEF().settings.a11y, data.settings.a11y); this.save(); },
   reset() { data = DEF(); this.save(); }
 };
