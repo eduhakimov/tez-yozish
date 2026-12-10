@@ -3,12 +3,12 @@
 const KEY = 'tezyozish.v1';
 const DEF = () => ({
   v: 1,
-  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false },
-  progress: {}, keys: {}, history: [], last: { layout: 'lotin', lesson: null }, updated: 0
+  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false, goal: 5 },
+  progress: {}, keys: {}, history: [], gm: { xp: 0, streak: 0, last: '', best: 0, hi: 0, days: {}, badges: {} }, last: { layout: 'lotin', lesson: null }, updated: 0
 });
 let data = DEF();
 const subs = new Set();
-try { const raw = localStorage.getItem(KEY); if (raw) data = Object.assign(DEF(), JSON.parse(raw)); data.settings = Object.assign(DEF().settings, data.settings); } catch (e) { /* bo'sh */ }
+try { const raw = localStorage.getItem(KEY); if (raw) data = Object.assign(DEF(), JSON.parse(raw)); data.settings = Object.assign(DEF().settings, data.settings); data.gm = Object.assign(DEF().gm, data.gm); } catch (e) { /* bo'sh */ }
 
 export const Store = {
   get data() { return data; },
@@ -41,6 +41,11 @@ export const Store = {
       const mine = (data.progress[lay] = data.progress[lay] || {});
       for (const [id, r] of Object.entries(ps)) { const m = mine[id]; if (!m || r.stars > m.stars || (r.stars === m.stars && r.wpm > m.wpm)) mine[id] = r; }
     }
+    const g = data.gm, rg = remote.gm || {};
+    g.xp = Math.max(g.xp, rg.xp || 0); g.best = Math.max(g.best || 0, rg.best || 0); g.hi = Math.max(g.hi || 0, rg.hi || 0);
+    if ((rg.last || '') > g.last) { g.last = rg.last; g.streak = rg.streak; }
+    Object.assign(g.badges, rg.badges || {}, g.badges);
+    for (const [d, v] of Object.entries(rg.days || {})) g.days[d] = Math.max(g.days[d] || 0, v);
     const seen = new Set(data.history.map(h => h.at));
     (remote.history || []).forEach(h => { if (!seen.has(h.at)) data.history.push(h); });
     data.history.sort((a, b) => a.at - b.at); data.history = data.history.slice(-300);

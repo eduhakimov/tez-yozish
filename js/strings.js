@@ -1,0 +1,54 @@
+/* Yangi interfeys matnlari (uz / en / ru). */
+import { add } from './i18n.js';
+
+add('uz', {
+  nav_game: "O'yin", eyebrow: "3 ta yozuv · o'zbekcha mashq", h_a: 'Tez yoz.', h_b: 'Xatosiz yoz.',
+  hero_s2: "Lotin, yangi alifbo va kirilldagi o'zbekcha darslar. Yulduz yig'ing, seriyani saqlang, tezlikni oshiring.",
+  streak: 'Seriya', day_n: '{n} kun', level: 'Daraja', xp: 'XP', today: 'Bugun', goal_min: '{a}/{b} daq', best_wpm: 'Eng tez',
+  modes: 'Rejimlar', m_test: 'Vaqtli sinov', m_test_d: '30–120 soniyada tezligingizni o\'lchang', m_game: "So'z yomg'iri", m_game_d: "Tushayotgan so'zlarni yerga tushmasdan yozing",
+  m_free: 'Erkin matn', m_free_d: "O'z matningiz bilan mashq", m_stats: 'Natijalar', m_stats_d: "Grafik va zaif tugmalar",
+  road: "Yo'l xaritasi", you_here: 'Siz shu yerda', st_done: 'tayyor',
+  hi1: 'Salom! Bugun 5 daqiqa mashq qilamizmi?', hi2: 'Seriyani uzmaylik!', hi3: "Zo'r ketyapsiz, davom eting!", hi4: 'Yangi rekord uchun tayyormisiz?',
+  combo: 'Komba', xp_gain: '+{n} XP', lvl_up: 'Yangi daraja!', lvl_n: '{n}-daraja', badge_new: 'Yangi nishon', speed_curve: 'Tezlik grafigi',
+  rank_1: 'Boshlovchi', rank_2: 'Shogird', rank_3: 'Tezkor', rank_4: 'Usta', rank_5: 'Ustoz', rank_6: 'Afsona',
+  b_first: 'Birinchi qadam', b_first_d: 'Birinchi darsni tugatdingiz', b_s5: 'Mukammal', b_s5_d: '5 yulduzli dars', b_w30: 'Tezkor 30', b_w30_d: '30 WPM dan oshdi',
+  b_w50: 'Tezkor 50', b_w50_d: '50 WPM dan oshdi', b_w80: 'Chaqmoq', b_w80_d: '80 WPM dan oshdi', b_a100: 'Xatosiz', b_a100_d: "100% aniqlik (kamida 30 belgi)",
+  b_st3: 'Seriya 3', b_st3_d: '3 kun ketma-ket', b_st7: 'Seriya 7', b_st7_d: '7 kun ketma-ket', b_l10: '10 dars', b_l10_d: '10 ta dars tugatildi', b_l50: '50 dars', b_l50_d: '50 ta dars tugatildi',
+  b_game: "So'z ovchisi", b_game_d: "O'yinda 20 ball", badges: 'Nishonlar', none_yet: "Hali yo'q",
+  g_title: "So'z yomg'iri", g_s: "So'zlar tushmoqda: yerga tushishidan oldin yozing. 3 ta jon bor.", g_start: "O'yinni boshlash", g_score: 'Ball', g_lives: 'Jon', g_over: "O'yin tugadi", g_best: 'Rekord', g_again: 'Yana', g_new_hi: 'Yangi rekord!',
+  daily: 'Kunlik maqsad', goal_set: 'Maqsad (daqiqa)', install: "Ilovani o'rnatish"
+});
+add('en', {
+  nav_game: 'Game', eyebrow: '3 scripts · Uzbek practice', h_a: 'Type fast.', h_b: 'Type clean.',
+  hero_s2: 'Uzbek lessons in Latin, the new alphabet and Cyrillic. Collect stars, keep your streak, raise your speed.',
+  streak: 'Streak', day_n: '{n} days', level: 'Level', xp: 'XP', today: 'Today', goal_min: '{a}/{b} min', best_wpm: 'Best',
+  modes: 'Modes', m_test: 'Timed test', m_test_d: 'Measure your speed in 30–120 seconds', m_game: 'Word rain', m_game_d: 'Type falling words before they hit the ground',
+  m_free: 'Free text', m_free_d: 'Practice with your own text', m_stats: 'Results', m_stats_d: 'Charts and weak keys',
+  road: 'Roadmap', you_here: 'You are here', st_done: 'done',
+  hi1: 'Hi! Shall we practise for 5 minutes today?', hi2: "Let's keep the streak alive!", hi3: "You're doing great, keep going!", hi4: 'Ready for a new record?',
+  combo: 'Combo', xp_gain: '+{n} XP', lvl_up: 'Level up!', lvl_n: 'Level {n}', badge_new: 'New badge', speed_curve: 'Speed curve',
+  rank_1: 'Rookie', rank_2: 'Apprentice', rank_3: 'Swift', rank_4: 'Master', rank_5: 'Sensei', rank_6: 'Legend',
+  b_first: 'First step', b_first_d: 'Finished your first lesson', b_s5: 'Perfect', b_s5_d: 'A 5-star lesson', b_w30: 'Swift 30', b_w30_d: 'Over 30 WPM',
+  b_w50: 'Swift 50', b_w50_d: 'Over 50 WPM', b_w80: 'Lightning', b_w80_d: 'Over 80 WPM', b_a100: 'Flawless', b_a100_d: '100% accuracy (30+ characters)',
+  b_st3: 'Streak 3', b_st3_d: '3 days in a row', b_st7: 'Streak 7', b_st7_d: '7 days in a row', b_l10: '10 lessons', b_l10_d: '10 lessons finished', b_l50: '50 lessons', b_l50_d: '50 lessons finished',
+  b_game: 'Word hunter', b_game_d: 'Score 20 in the game', badges: 'Badges', none_yet: 'None yet',
+  g_title: 'Word rain', g_s: 'Words are falling: type them before they land. You have 3 lives.', g_start: 'Start game', g_score: 'Score', g_lives: 'Lives', g_over: 'Game over', g_best: 'Best', g_again: 'Again', g_new_hi: 'New record!',
+  daily: 'Daily goal', goal_set: 'Goal (minutes)', install: 'Install app'
+});
+add('ru', {
+  nav_game: 'Игра', eyebrow: '3 письменности · практика узбекского', h_a: 'Печатай быстро.', h_b: 'Печатай чисто.',
+  hero_s2: 'Уроки узбекского на латинице, новом алфавите и кириллице. Собирайте звёзды, держите серию, повышайте скорость.',
+  streak: 'Серия', day_n: '{n} дн.', level: 'Уровень', xp: 'XP', today: 'Сегодня', goal_min: '{a}/{b} мин', best_wpm: 'Рекорд',
+  modes: 'Режимы', m_test: 'Тест на время', m_test_d: 'Измерьте скорость за 30–120 секунд', m_game: 'Словесный дождь', m_game_d: 'Печатайте падающие слова, пока они не упали',
+  m_free: 'Свой текст', m_free_d: 'Тренировка на своём тексте', m_stats: 'Результаты', m_stats_d: 'Графики и слабые клавиши',
+  road: 'Карта пути', you_here: 'Вы здесь', st_done: 'готово',
+  hi1: 'Привет! Потренируемся сегодня 5 минут?', hi2: 'Не прервём серию!', hi3: 'Отлично получается, продолжайте!', hi4: 'Готовы к новому рекорду?',
+  combo: 'Комбо', xp_gain: '+{n} XP', lvl_up: 'Новый уровень!', lvl_n: 'Уровень {n}', badge_new: 'Новый значок', speed_curve: 'График скорости',
+  rank_1: 'Новичок', rank_2: 'Ученик', rank_3: 'Быстрый', rank_4: 'Мастер', rank_5: 'Наставник', rank_6: 'Легенда',
+  b_first: 'Первый шаг', b_first_d: 'Пройден первый урок', b_s5: 'Идеально', b_s5_d: 'Урок на 5 звёзд', b_w30: 'Быстрый 30', b_w30_d: 'Больше 30 WPM',
+  b_w50: 'Быстрый 50', b_w50_d: 'Больше 50 WPM', b_w80: 'Молния', b_w80_d: 'Больше 80 WPM', b_a100: 'Безошибочно', b_a100_d: '100% точность (от 30 знаков)',
+  b_st3: 'Серия 3', b_st3_d: '3 дня подряд', b_st7: 'Серия 7', b_st7_d: '7 дней подряд', b_l10: '10 уроков', b_l10_d: 'Пройдено 10 уроков', b_l50: '50 уроков', b_l50_d: 'Пройдено 50 уроков',
+  b_game: 'Охотник за словами', b_game_d: '20 очков в игре', badges: 'Значки', none_yet: 'Пока нет',
+  g_title: 'Словесный дождь', g_s: 'Слова падают: успейте набрать их. У вас 3 жизни.', g_start: 'Начать игру', g_score: 'Очки', g_lives: 'Жизни', g_over: 'Игра окончена', g_best: 'Рекорд', g_again: 'Ещё', g_new_hi: 'Новый рекорд!',
+  daily: 'Цель дня', goal_set: 'Цель (минуты)', install: 'Установить приложение'
+});

@@ -5,7 +5,11 @@ import { Store } from './store.js';
 import { t, setLang, detectLang, LANGS } from './i18n.js';
 import { renderKeyboard, renderHands } from './kbd.js';
 import { TypingRun } from './run.js';
-import { convert } from './words.js';
+import { convert, MAQOLLAR } from './words.js';
+import './strings.js';
+import * as PG from './progress.js';
+import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
+import { startRain } from './rain.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -17,10 +21,16 @@ function applySettings() {
   setLang(detectLang(S().lang));
   document.documentElement.dataset.theme = S().theme;
   document.documentElement.dataset.size = S().size;
-  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
+  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
   $('#brand').textContent = t('brand');
   $('#site').textContent = t('main_site');
+  hud();
+}
+function hud() {
+  const g = PG.state(), [a, b] = PG.levelSpan(g.level);
+  $('#hud').innerHTML = `<a class="hs ${g.streak ? 'on' : ''}" href="#/natija" title="${t('streak')}">${flame()}<b>${g.streak}</b></a>
+    <a class="hl" href="#/natija" title="${t(PG.rankKey(g.level))}"><b>${g.level}</b><i><u style="width:${Math.round((g.xp - a) / (b - a) * 100)}%"></u></i></a>`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const star = on => `<svg class="st ${on ? 'on' : ''}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>`;
@@ -44,35 +54,64 @@ function courseState(layoutId) {
 }
 
 /* ---------- bosh sahifa ---------- */
+const PAL = ['#8b7cff', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#fb7185', '#f472b6', '#60a5fa', '#a3e635'];
+const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
+const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const ICON = {
+  test: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
+  game: '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.970A5.500 5.500 0 0 1 17 8.500a3.500 3.500 0 0 1 .5 9.500M8 21l1-3M12 21l1-3M16 21l1-3"/></svg>',
+  free: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z"/></svg>',
+  stats: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>'
+};
 function home() {
-  const lay = S().layout, { c, p, done, nextIdx } = courseState(lay);
+  const lay = S().layout, { c, p, done, nextIdx } = courseState(lay), L = LAYOUTS[lay];
   const last = Store.data.last;
   let target = nextIdx >= 0 ? c.lessons[nextIdx] : c.lessons[c.lessons.length - 1];
   if (last && last.layout === lay && last.lesson && c.byId[last.lesson] && nextIdx >= 0) { const li = c.lessons.indexOf(c.byId[last.lesson]); if (li > nextIdx && isUnlocked(c, li)) target = c.byId[last.lesson]; }
-  const cards = Object.values(LAYOUTS).map(L => {
-    const s = courseState(L.id);
-    return `<button class="lay ${L.id === lay ? 'sel' : ''}" data-lay="${L.id}">
-      <b>${L.name}</b><span>${L.sub}</span>
-      <div class="bar"><i style="width:${(s.done / s.c.lessons.length * 100).toFixed(0)}%"></i></div>
-      <em>${t('lessons_n', { a: s.done, b: s.c.lessons.length })} · ${t('stars_n', { n: s.st })}</em></button>`;
+  const g = PG.state(), [xa, xb] = PG.levelSpan(g.level), goalSec = g.goal * 60;
+  const hi = t(g.todaySec >= goalSec ? 'hi3' : g.streak && !g.todaySec ? 'hi2' : !done ? 'hi1' : 'hi4');
+  const seg = Object.values(LAYOUTS).map(X => `<button class="seg ${X.id === lay ? 'on' : ''}" data-lay="${X.id}"><b>${X.name}</b><span>${X.sub}</span></button>`).join('');
+  const bento = `<div class="bento">
+    <div class="bc bs">${flame('big')}<div><b>${t('day_n', { n: g.streak })}</b><span>${t('streak')}</span></div></div>
+    <div class="bc bl"><div class="lv">${g.level}</div><div class="lt"><b>${t(PG.rankKey(g.level))}</b><i class="xb"><u style="width:${Math.round((g.xp - xa) / (xb - xa) * 100)}%"></u></i><span>${g.xp} / ${xb} XP</span></div></div>
+    <div class="bc bg">${ring(g.todaySec / goalSec, 62, 8, Math.min(99, Math.floor(g.todaySec / 60)))}<div><b>${t('goal_min', { a: Math.floor(g.todaySec / 60), b: g.goal })}</b><span>${t('daily')}</span></div></div>
+    <div class="bc bw"><div class="wv">${g.best ? Math.round(g.best) : '–'}</div><div><b>WPM</b><span>${t('best_wpm')}</span></div></div></div>`;
+  const modes = [['#/sinov', 'test', 'm_test'], ['#/oyin', 'game', 'm_game'], ['#/erkin', 'free', 'm_free'], ['#/natija', 'stats', 'm_stats']]
+    .map(([h, ic, k]) => `<a class="mode" href="${h}"><i>${ICON[ic]}</i><b>${t(k)}</b><span>${t(k + '_d')}</span></a>`).join('');
+  const road = c.stages.map((sg, si) => {
+    const col = PAL[si % PAL.length], n = sg.lessons.length, H = 70 + n * 96;
+    const pts = sg.lessons.map((l, i) => [50 + Math.sin(i * 0.9) * 30, 52 + i * 96]);
+    const path = k => pts.slice(0, k).map((q, i) => { if (!i) return `M${q[0]} ${q[1]}`; const o = pts[i - 1], m = (o[1] + q[1]) / 2; return `C${o[0]} ${m} ${q[0]} ${m} ${q[0]} ${q[1]}`; }).join(' ');
+    const dn = sg.lessons.filter(l => (p[l.id] || {}).stars >= 1).length;
+    const nodes = sg.lessons.map((l, i) => {
+      const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = r && r.stars >= 1, cur = gi === target.n - 1;
+      const st = cur ? 'cur' : ok ? 'ok' : un ? 'open' : 'lock', tag = un ? 'a' : 'span';
+      return `<${tag} class="node ${st}" style="left:${pts[i][0]}%;top:${pts[i][1]}px" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}>
+        <span class="nc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}</span>${ok ? `<span class="nst">${stars(r.stars)}</span>` : ''}<span class="nl">${esc(l.title)}</span>${cur ? `<span class="here">${t('you_here')}</span>` : ''}</${tag}>`;
+    }).join('');
+    const prog = path(Math.min(n, dn + 1));
+    return `<section class="stage" style="--sc:${col}"><header><span class="sb">${si + 1}</span><div><h3>${esc(sg.title)}</h3><p>${esc(sg.desc)}</p></div><em>${dn}/${n}</em></header>
+      <div class="path" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path class="p0" d="${path(n)}"/>${dn ? `<path class="p1" d="${prog}"/>` : ''}</svg>${nodes}</div></section>`;
   }).join('');
-  const stages = c.stages.map(sg => `
-    <section class="stage"><header><h3>${esc(sg.title)}</h3><p>${esc(sg.desc)}</p></header>
-    <div class="tiles">${sg.lessons.map(l => {
-      const i = l.n - 1, un = isUnlocked(c, i), r = p[l.id];
-      return `<a class="tile ${un ? '' : 'lock'} ${r && r.stars >= 1 ? 'ok' : ''} ${i === (target.n - 1) ? 'cur' : ''}" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}>
-        <span class="num">${l.n}</span><span class="tt">${esc(l.title)}</span>
-        <span class="stars">${un ? stars(r ? r.stars : 0) : '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}</span></a>`;
-    }).join('')}</div></section>`).join('');
   app.innerHTML = `
-    <section class="hero"><h1>${t('hero_t')}</h1><p>${t('hero_s')}</p>
-      <div class="cta"><a class="btn pri" href="#/dars/${lay}/${target.id}">${done ? t('cont') : t('start')} <small>${target.n}. ${esc(target.title)}</small></a>
-      <a class="btn" href="#/sinov">${t('nav_test')}</a></div>
-      ${done === c.lessons.length ? `<p class="done">${t('all_done')}</p>` : ''}</section>
-    <h2 class="sec">${t('layout_t')}</h2><div class="lays">${cards}</div>
-    ${stages}`;
+    <section class="hero2"><div class="hl"><span class="eyebrow"><i></i>${t('eyebrow')}</span>
+      <h1>${t('h_a')} <span class="gt">${t('h_b')}</span></h1><p>${t('hero_s2')}</p>
+      <div class="cta"><a class="btn pri big" href="#/dars/${lay}/${target.id}">${done ? t('cont') : t('start')} <small>${target.n}. ${esc(target.title)}</small></a>
+      <a class="btn big" href="#/sinov">${t('m_test')}</a></div>
+      <div class="demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div>
+      ${done === c.lessons.length ? `<p class="done">${t('all_done')}</p>` : ''}</div>
+      <div class="hr"><div class="bubble">${hi}</div><div class="mw big">${mascot('idle', 220, 'float')}</div>
+        <span class="fk k1">${L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O\u2018'}</span><span class="fk k2">${L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G\u2018'}</span><span class="fk k3">${L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>
+    ${bento}
+    <h2 class="sec">${t('layout_t')}</h2><div class="segs">${seg}</div>
+    <h2 class="sec">${t('modes')}</h2><div class="modes">${modes}</div>
+    <h2 class="sec">${t('road')} <small>${t('lessons_n', { a: done, b: c.lessons.length })} · ${t('stars_n', { n: courseState(lay).st })}</small></h2>${road}`;
   app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); home(); });
-  const cur = app.querySelector('.tile.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+  const cur = app.querySelector('.node.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+  /* yozish namoyishi */
+  const mq = convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script), dm = $('#dm'); let k = 0, hold = 0;
+  const iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
+  cleanup = () => clearInterval(iv);
 }
 
 /* ---------- yozish oynasi uchun umumiy qobiq ---------- */
@@ -83,6 +122,7 @@ function shell(layoutId, opts) {
     <div class="goal">${opts.sub || ''}</div>
     <div class="prog"><i id="pg"></i></div>
     <div id="intro"></div><div id="area" class="area"></div>
+    <div class="coach" id="coach"><span class="cb" id="cb"></span><div class="mw">${mascot('idle', 76)}</div></div>
     <div class="live"><div><b id="l-w">0</b><span>${t('wpm')}</span></div><div><b id="l-a">100%</b><span>${t('acc')}</span></div><div><b id="l-e">0</b><span>${t('errs')}</span></div><div><b id="l-t">0:00</b><span>${t('time')}</span></div></div>
     <div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div></div>`;
   const kbd = renderKeyboard($('#kbd'), layoutId), hands = renderHands($('#hnd'));
@@ -92,10 +132,20 @@ function shell(layoutId, opts) {
   return { kbd, hands, lw };
 }
 function liveUpdater(limit, len) {
+  let lastErr = 0, mood = 'idle', mt = 0, lastCb = 0;
+  const setMood = (m, ms) => {
+    const w = $('#coach .mw'); if (!w) return;
+    if (m !== mood) { mood = m; w.innerHTML = mascot(m, 76); }
+    clearTimeout(mt); if (m !== 'idle') mt = setTimeout(() => setMood('idle'), ms);
+  };
   return (st, s) => {
     $('#l-w').textContent = Math.round(st.wpm); $('#l-a').textContent = Math.round(st.acc) + '%'; $('#l-e').textContent = st.errors;
     $('#l-t').textContent = limit ? mmss(Math.max(0, limit - st.sec)) : mmss(st.sec);
     $('#pg').style.width = (limit ? Math.min(100, st.sec / limit * 100) : st.typed / len * 100) + '%';
+    if (st.errors > lastErr) { lastErr = st.errors; lastCb = 0; setMood('sad', 900); }
+    let cb = 0; for (let i = s.log.length - 1; i >= 0 && s.log[i].ok; i--) cb++;
+    const el = $('#cb'); if (el) { el.textContent = cb >= 5 ? t('combo') + ' ×' + cb : ''; el.classList.toggle('hot', cb >= 25); }
+    if (cb && cb % 25 === 0 && cb !== lastCb) { lastCb = cb; setMood('wow', 1300); } else if (cb && cb % 10 === 0 && cb !== lastCb) { lastCb = cb; setMood('happy', 900); }
   };
 }
 function weakHTML(list) {
@@ -138,20 +188,36 @@ function lesson(layoutId, id) {
 }
 const isLetterCh = c => /\p{L}/u.test(c);
 
+const metric = (v, lab, dec = 0, suf = '') => `<div><b data-to="${v}" data-dec="${dec}" data-suf="${suf}">0</b><span>${lab}</span></div>`;
+function rewardHTML(a) {
+  const [xa, xb] = PG.levelSpan(a.level), pct = x => Math.max(0, Math.min(100, (x - xa) / (xb - xa) * 100));
+  return `<div class="xpbox"><div class="xpt"><b>${t('xp_gain', { n: a.xp })}</b><span>${t('lvl_n', { n: a.level })} · ${t(PG.rankKey(a.level))}</span></div>
+    <i class="xb"><u data-from="${a.leveled ? 0 : pct(a.from)}" data-to="${pct(a.to)}"></u></i></div>
+    ${a.leveled ? `<div class="lvlup">${t('lvl_up')} <b>${t('lvl_n', { n: a.level })}</b></div>` : ''}
+    ${a.badges.length ? `<div class="newb"><h4>${t('badge_new')}</h4>${a.badges.map(b => `<div class="bdg"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>` : ''}`;
+}
+function animateCard(m, big) {
+  m.querySelectorAll('[data-to]').forEach(el => { if (el.tagName === 'B') countUp(el, +el.dataset.to, 900, +el.dataset.dec, el.dataset.suf); });
+  m.querySelectorAll('u[data-to]').forEach(u => { u.style.width = u.dataset.from + '%'; requestAnimationFrame(() => requestAnimationFrame(() => { u.style.width = u.dataset.to + '%'; })); });
+  if (big) setTimeout(() => confetti(big), 250);
+  hud();
+}
 function finishLesson(layoutId, ls, st, sess) {
   const stn = starsFor(st, ls.goal);
   Store.lessonResult(layoutId, ls, Object.assign({}, st, { stars: stn }));
   Store.addKeys(layoutId, sess.errMap); Store.save();
+  const aw = PG.award({ mode: 'dars', sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: stn });
   const c = buildCourse(layoutId), nxt = c.lessons[ls.n];
-  const weak = analyze(sess, layoutId);
-  const passed = stn >= 1;
-  const m = modal(`<h2>${t('res_t')}</h2><div class="stars big">${stars(stn)}</div>
-    <p class="verdict ${passed ? 'ok' : 'no'}">${passed ? t('pass') : t('failed')}</p>
-    <div class="res"><div><b>${fmt(st.wpm)}</b><span>${t('wpm')}</span></div><div><b>${fmt(st.acc)}%</b><span>${t('acc')}</span></div><div><b>${st.errors}</b><span>${t('errs')}</span></div><div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div></div>
-    <p class="goalnote">${t('goal', { n: ls.goal })}</p>${weakHTML(weak)}
+  const weak = analyze(sess, layoutId), passed = stn >= 1;
+  const m = modal(`<div class="rh">${mascot(stn >= 3 ? 'happy' : passed ? 'idle' : 'sad', 96, 'float')}<div><h2>${t('res_t')}</h2><p class="verdict ${passed ? 'ok' : 'no'}">${passed ? t('pass') : t('failed')}</p></div></div>
+    <div class="stars big">${stars(stn)}</div>
+    <div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div></div>
+    <p class="goalnote">${t('goal', { n: ls.goal })}</p>${rewardHTML(aw)}
+    <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(weak)}
     <div class="acts"><button class="btn" id="m-rt">${t('retry')}</button>${nxt ? `<a class="btn ${passed ? 'pri' : ''}" id="m-nx" href="#/dars/${layoutId}/${nxt.id}">${t('next')}</a>` : ''}<a class="btn" href="#/">${t('to_lessons')}</a></div>`);
   const primary = passed && nxt ? $('#m-nx') : $('#m-rt'); if (primary) primary.classList.add('pri');
   $('#m-rt').onclick = () => $('#b-rs').click();
+  animateCard(m, stn >= 4 || aw.leveled ? 1.4 : stn >= 2 ? 0.7 : 0);
 }
 
 /* ---------- vaqtli sinov ---------- */
@@ -180,13 +246,39 @@ function runFree(layoutId, text, limit, mode, title, back) {
       onFinish: (st, sess) => {
         Store.addHistory({ layout: layoutId, mode, title, wpm: st.wpm, acc: st.acc, err: st.errors, sec: st.sec });
         Store.addKeys(layoutId, sess.errMap); Store.save();
-        const m2 = modal(`<h2>${t('res_t')}</h2><div class="res"><div><b>${fmt(st.wpm)}</b><span>${t('wpm')}</span></div><div><b>${fmt(st.acc)}%</b><span>${t('acc')}</span></div><div><b>${st.errors}</b><span>${t('errs')}</span></div><div><b>${st.typed}</b><span>${t('chars')}</span></div></div>
-          ${weakHTML(analyze(sess, layoutId))}<div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
+        const aw = PG.award({ mode, sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: 0 });
+        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}</div>
+          ${rewardHTML(aw)}<h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(analyze(sess, layoutId))}<div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
         $('#m-rt').onclick = () => $('#b-rs').click();
       }
     });
   };
   $('#b-rs').onclick = go; go();
+}
+
+/* ---------- so'z yomg'iri ---------- */
+function rain() {
+  const lay = S().layout, g = PG.state();
+  app.innerHTML = `<section class="panel wide rainp"><div class="ltop"><a class="back" href="#/">← ${t('back')}</a><div class="ltitle">${t('g_title')}</div><div class="ltools"></div></div>
+    <div class="rhud"><div><span>${t('g_score')}</span><b id="rs">0</b></div><div><span>${t('g_lives')}</span><b id="rl" class="hearts">♥♥♥</b></div><div><span>${t('g_best')}</span><b>${g.hi}</b></div></div>
+    <div class="rwrap" id="rw"><div class="rstart">${mascot('wow', 120, 'float')}<p>${t('g_s')}</p><div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div><button class="btn pri big" id="rgo">${t('g_start')}</button></div></div></section>`;
+  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); rain(); });
+  const go = () => {
+    $('#rw').innerHTML = ''; $('#rs').textContent = '0'; $('#rl').textContent = '♥♥♥';
+    run = startRain({ el: $('#rw'), layoutId: lay, sound: S().sound,
+      onHud: ({ score, lives }) => { $('#rs').textContent = score; $('#rl').textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(3 - Math.max(0, lives)); },
+      onEnd: r => {
+        const prev = PG.state().hi;
+        const aw = PG.award({ mode: 'oyin', sec: r.sec, typed: r.typed, wpm: r.wpm, acc: r.acc, stars: 0, score: r.score });
+        Store.addHistory({ layout: lay, mode: 'oyin', title: t('g_title'), wpm: r.wpm, acc: r.acc, err: r.miss, sec: r.sec }); Store.save();
+        const rec = r.score > prev && r.score > 0;
+        const o = document.createElement('div'); o.className = 'rover';
+        o.innerHTML = `${mascot(r.score >= 10 ? 'happy' : 'sad', 100, 'float')}<h2>${rec ? t('g_new_hi') : t('g_over')}</h2><div class="res"><div><b>${r.score}</b><span>${t('g_score')}</span></div><div><b>${fmt(r.wpm)}</b><span>${t('wpm')}</span></div><div><b>${fmt(r.acc)}%</b><span>${t('acc')}</span></div></div>${rewardHTML(aw)}
+          <div class="acts"><button class="btn pri" id="rag">${t('g_again')}</button><a class="btn" href="#/">${t('back')}</a></div>`;
+        $('#rw').appendChild(o); animateCard(o, rec ? 1.2 : 0); $('#rag').onclick = go;
+      } });
+  };
+  $('#rgo').onclick = go;
 }
 
 /* ---------- erkin matn ---------- */
@@ -223,11 +315,14 @@ function stats() {
     <div class="res big"><div><b>${fmt(best)}</b><span>${t('best')} WPM</span></div><div><b>${fmt(avg)}</b><span>${t('avg')}</span></div><div><b>${h.length}</b><span>${t('sessions')}</span></div><div><b>${mmss(secs)}</b><span>${t('total_time')}</span></div></div>
     ${spark}
     ${keys.length ? `<h4>${t('weak_all')}</h4><div class="wk">${keys.map(([ch, r]) => `<div><kbd>${ch === ' ' ? '␣' : esc(ch)}</kbd><span>${Math.round(r.e / r.n * 100)}%</span></div>`).join('')}</div>` : ''}
+    <h4>${t('badges')}</h4><div class="badges">${PG.BADGES.map(b => `<div class="bdg ${PG.state().badges[b.id] ? '' : 'off'}"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>
     <h4>${t('hist')}</h4>${h.length ? `<div class="hist">${h.slice(-40).reverse().map(x => `<div><span>${new Date(x.at).toLocaleDateString()}</span><span class="ht">${esc(x.title)}</span><b>${fmt(x.wpm)} WPM</b><span>${fmt(x.acc)}%</span><span class="stars sm">${x.mode === 'dars' ? stars(x.stars) : ''}</span></div>`).join('')}</div>` : `<p class="muted">${t('no_hist')}</p>`}</section>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); stats(); });
 }
 
 /* ---------- sozlamalar ---------- */
+let installBtn = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installBtn = e; });
 function settings() {
   const s = S();
   const sw = (k, lab) => `<label class="sw"><input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''}><i></i><span>${lab}</span></label>`;
@@ -238,13 +333,16 @@ function settings() {
     <div class="row"><label>${t('s_size')}</label>${sel('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div>
     <div class="row"><label>${t('s_input')}</label>${sel('input', [['physical', t('in_phys')], ['char', t('in_char')]])}</div>
     <p class="muted">${t('input_note')}</p>
+    <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
+    ${installBtn ? `<div class="row"><label>${t('install')}</label><button class="btn pri" id="inst">${t('install')}</button></div>` : ''}
     ${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
     <h4>${t('s_acc')}</h4><p class="muted">${t('acc_soon')}</p>
     <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
     <textarea id="io" rows="3" placeholder="${t('imp_ph')}" hidden></textarea></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
-    const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : el.value); applySettings(); settings();
+    const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
   });
+  if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
   $('#ex').onclick = () => { const io = $('#io'); io.hidden = false; io.value = Store.exportJSON(); io.select(); try { navigator.clipboard.writeText(io.value); } catch (e) { /* */ } };
   $('#im').onclick = () => { const io = $('#io'); if (io.hidden || !io.value.trim()) { io.hidden = false; io.value = ''; io.focus(); return; } try { Store.importJSON(io.value); applySettings(); settings(); } catch (e) { alert('Format xato'); } };
   $('#rs').onclick = () => { if (confirm(t('reset_q'))) { Store.reset(); applySettings(); settings(); } };
@@ -257,7 +355,7 @@ function route() {
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
-  else if (p === 'sinov') test(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
+  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
   else home();
 }
 applySettings();

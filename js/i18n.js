@@ -81,3 +81,4 @@ export function t(k, v) {
   if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]);
   return s;
 }
+export function add(lang, obj) { Object.assign(D[lang], obj); }
