@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Har kim faqat o'z progress hujjatini o'qiydi va yozadi
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Reyting: hamma o'qiydi, yozish faqat o'ziga, maydonlar cheklangan
+    match /lb/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'xp', 'level', 'streak', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.xp is number && request.resource.data.xp >= 0 && request.resource.data.xp < 10000000;
+    }
+  }
+}

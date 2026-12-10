@@ -1,0 +1,71 @@
+/* Bulut: Firebase Auth (Google + email) + Firestore sinxronizatsiya + reyting.
+   Firebase SDK faqat sozlama to'ldirilganda, kerak bo'lganda yuklanadi (kutubxonasiz sayt tezligi saqlanadi). */
+import { FIREBASE_CONFIG } from './firebase-config.js';
+import { Store } from './store.js';
+import { levelOf } from './progress.js';
+
+const V = '11.0.2';
+const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
+export const enabled = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+
+let fb = null, user = null, ready = null, pushT = 0, status = 'idle';
+const subs = new Set();
+const emit = () => subs.forEach(f => f({ user, status }));
+export const onAuth = f => { subs.add(f); return () => subs.delete(f); };
+export const current = () => ({ user, status });
+
+async function load() {
+  if (fb) return fb;
+  const [app, auth, fs] = await Promise.all([
+    import(CDN + 'firebase-app.js'), import(CDN + 'firebase-auth.js'), import(CDN + 'firebase-firestore.js')]);
+  const a = app.initializeApp(FIREBASE_CONFIG);
+  fb = { app, auth, fs, a, au: auth.getAuth(a), db: fs.getFirestore(a) };
+  return fb;
+}
+
+/* Boshlash: ilova ochilganda chaqiriladi. Sozlama bo'lmasa hech narsa qilmaydi. */
+export function init() {
+  if (!enabled || ready) return ready;
+  ready = load().then(f => {
+    f.auth.onAuthStateChanged(f.au, async u => {
+      user = u; status = u ? 'sync' : 'idle'; emit();
+      if (u) { try { await pull(); status = 'ok'; } catch (e) { status = 'err'; } emit(); }
+    });
+    Store.on(() => { if (user) { clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => { status = 'err'; emit(); }), 2500); } });
+  }).catch(() => { status = 'err'; emit(); });
+  return ready;
+}
+
+async function pull() {
+  const { fs, db } = fb;
+  const snap = await fs.getDoc(fs.doc(db, 'users', user.uid));
+  if (snap.exists() && snap.data().json) { try { Store.merge(JSON.parse(snap.data().json)); } catch (e) { /* buzilgan */ } }
+  await push();
+}
+
+async function push() {
+  if (!user || !fb) return;
+  const { fs, db } = fb, d = Store.data, xp = d.gm.xp || 0;
+  const name = (user.displayName || user.email || 'Foydalanuvchi').split('@')[0].slice(0, 24);
+  await Promise.all([
+    fs.setDoc(fs.doc(db, 'users', user.uid), { json: Store.exportJSON(), updated: Date.now() }),
+    fs.setDoc(fs.doc(db, 'lb', user.uid), { name, xp, level: levelOf(xp), streak: d.gm.streak || 0, at: Date.now() })
+  ]);
+  status = 'ok'; emit();
+}
+
+export async function signInGoogle() { await init(); const { auth, au } = fb; await auth.signInWithPopup(au, new auth.GoogleAuthProvider()); }
+export async function signInEmail(email, pass, create) {
+  await init(); const { auth, au } = fb;
+  if (create) await auth.createUserWithEmailAndPassword(au, email, pass); else await auth.signInWithEmailAndPassword(au, email, pass);
+}
+export async function reset(email) { await init(); await fb.auth.sendPasswordResetEmail(fb.au, email); }
+export async function signOut() { await init(); await fb.auth.signOut(fb.au); }
+
+/* Reyting: eng yuqori 25 ta XP */
+export async function top() {
+  await init(); const { fs, db } = fb;
+  const q = fs.query(fs.collection(db, 'lb'), fs.orderBy('xp', 'desc'), fs.limit(25));
+  const s = await fs.getDocs(q);
+  return s.docs.map(d => ({ id: d.id, ...d.data() }));
+}

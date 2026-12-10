@@ -10,6 +10,7 @@ import './strings.js';
 import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
+import * as Cloud from './cloud.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -21,7 +22,7 @@ function applySettings() {
   setLang(detectLang(S().lang));
   document.documentElement.dataset.theme = S().theme;
   document.documentElement.dataset.size = S().size;
-  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
+  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
   $('#brand').textContent = t('brand');
   $('#site').textContent = t('main_site');
@@ -336,16 +337,60 @@ function settings() {
     <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
     ${installBtn ? `<div class="row"><label>${t('install')}</label><button class="btn pri" id="inst">${t('install')}</button></div>` : ''}
     ${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
-    <h4>${t('s_acc')}</h4><p class="muted">${t('acc_soon')}</p>
+    <h4>${t('s_acc')}</h4><div id="acc"></div>
     <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
     <textarea id="io" rows="3" placeholder="${t('imp_ph')}" hidden></textarea></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
   });
+  account();
   if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
   $('#ex').onclick = () => { const io = $('#io'); io.hidden = false; io.value = Store.exportJSON(); io.select(); try { navigator.clipboard.writeText(io.value); } catch (e) { /* */ } };
   $('#im').onclick = () => { const io = $('#io'); if (io.hidden || !io.value.trim()) { io.hidden = false; io.value = ''; io.focus(); return; } try { Store.importJSON(io.value); applySettings(); settings(); } catch (e) { alert('Format xato'); } };
   $('#rs').onclick = () => { if (confirm(t('reset_q'))) { Store.reset(); applySettings(); settings(); } };
+}
+
+/* ---------- hisob (Firebase) ---------- */
+function account() {
+  const box = $('#acc'); if (!box) return;
+  if (!Cloud.enabled) { box.innerHTML = `<p class="muted">${t('acc_off')}</p>`; return; }
+  const draw = ({ user, status }) => {
+    if (!document.body.contains(box)) { off(); return; }
+    if (user) {
+      const st = { sync: t('acc_sync'), ok: t('acc_ok'), err: t('acc_bad'), idle: '' }[status] || '';
+      box.innerHTML = `<p>${t('acc_hi')}, <b>${(user.displayName || user.email || '').replace(/</g, '')}</b></p><p class="muted">${st}</p><div class="acts"><a class="btn" href="#/reyting">${t('nav_rank')}</a><button class="btn danger" id="so">${t('acc_out')}</button></div>`;
+      $('#so').onclick = () => Cloud.signOut();
+    } else {
+      box.innerHTML = `<div class="acts"><button class="btn pri" id="gg">${t('acc_in')}</button></div><p class="muted">${t('acc_or')}</p>
+        <div class="row"><input id="em" type="email" autocomplete="email" placeholder="${t('acc_email')}"></div>
+        <div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="${t('acc_pass')}"></div>
+        <div class="acts"><button class="btn pri" id="li">${t('acc_login')}</button><button class="btn" id="su">${t('acc_new')}</button><button class="btn" id="fp">${t('acc_reset')}</button></div><p class="muted" id="am"></p>`;
+      const msg = x => { $('#am').textContent = x; };
+      const run = f => async () => { try { msg(''); await f(); } catch (e) { msg(t('acc_err')); } };
+      $('#gg').onclick = run(() => Cloud.signInGoogle());
+      $('#li').onclick = run(() => Cloud.signInEmail($('#em').value.trim(), $('#pw').value, false));
+      $('#su').onclick = run(() => Cloud.signInEmail($('#em').value.trim(), $('#pw').value, true));
+      $('#fp').onclick = run(async () => { await Cloud.reset($('#em').value.trim()); msg(t('acc_sent')); });
+    }
+  };
+  const off = Cloud.onAuth(draw);
+  Cloud.init(); draw(Cloud.current());
+}
+
+/* ---------- reyting ---------- */
+async function rank() {
+  app.innerHTML = `<section class="panel"><h1>${t('rk_t')}</h1><p class="muted">${t('rk_d')}</p><div id="rk"></div></section>`;
+  const box = $('#rk');
+  if (!Cloud.enabled) { box.innerHTML = `<p class="muted">${t('acc_off')}</p>`; return; }
+  await Cloud.init();
+  const me = Cloud.current().user;
+  if (!me) box.innerHTML = `<p class="muted">${t('rk_login')}</p><a class="btn pri" href="#/sozlama">${t('rk_go')}</a>`;
+  try {
+    const rows = await Cloud.top();
+    if (!rows.length) { if (me) box.innerHTML = `<p class="muted">${t('rk_empty')}</p>`; return; }
+    const list = rows.map((r, i) => `<div class="rk ${me && r.id === me.uid ? 'me' : ''}"><b>${i + 1}</b><span>${String(r.name || '').replace(/</g, '')}${me && r.id === me.uid ? ` · ${t('rk_you')}` : ''}</span><em>${t('lvl_n').replace('{n}', r.level || 1)}</em><strong>${r.xp} XP</strong></div>`).join('');
+    box.insertAdjacentHTML('beforeend', `<div class="rklist">${list}</div>`);
+  } catch (e) { box.insertAdjacentHTML('beforeend', `<p class="muted">${t('acc_bad')}</p>`); }
 }
 
 /* ---------- yo'naltirgich ---------- */
@@ -355,9 +400,10 @@ function route() {
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
-  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
+  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
   else home();
 }
 applySettings();
+Cloud.init();
 window.addEventListener('hashchange', route);
 route();

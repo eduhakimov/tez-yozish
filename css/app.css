@@ -262,3 +262,11 @@ a.node:hover{transform:translate(-50%,-54%)}
 .bubble{top:-6px;right:-14px}
 .mascot.m-sad,.mascot.m-sad .m-eyes{animation:wob .45s}
 @keyframes wob{25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}
+
+/* Hisob va reyting */
+#acc input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#ffffff1f);background:var(--glass,#ffffff0d);color:inherit;font:inherit}
+.rklist{display:grid;gap:8px;margin-top:14px}
+.rk{display:grid;grid-template-columns:34px 1fr auto auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--glass,#ffffff0d);border:1px solid var(--line,#ffffff14)}
+.rk b{opacity:.6}.rk em{font-style:normal;opacity:.6;font-size:.85em}.rk strong{background:var(--g2,linear-gradient(90deg,#a78bfa,#22d3ee));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rk.me{border-color:#a78bfa;box-shadow:0 0 0 1px #a78bfa55 inset}
+.rk:nth-child(-n+3) b{opacity:1;color:#fbbf24}
