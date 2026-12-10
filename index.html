@@ -10,13 +10,13 @@
 <link rel="canonical" href="https://eduhakimov.github.io/tez-yozish/">
 <meta property="og:title" content="Tez yozish"><meta property="og:description" content="O'zbekcha klaviatura trenajyori: lotin, yangi alifbo, kirill."><meta property="og:image" content="https://eduhakimov.github.io/photo.jpg">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon.svg"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<script>try{var d=JSON.parse(localStorage.getItem('tezyozish.v1')||'{}').settings;if(d&&d.theme)document.documentElement.dataset.theme=d.theme;}catch(e){}</script>
+<script>try{var d=JSON.parse(localStorage.getItem('tezyozish.v1')||'{}').settings;if(d&&d.theme)document.documentElement.dataset.theme=d.theme==='auto'?(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'):d.theme;if(d&&d.accent)document.documentElement.dataset.accent=d.accent;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="top"><div class="in"><a class="logo" href="#/"><i>Tz</i><span id="brand">Tez yozish</span></a><nav id="nav"></nav><div id="hud"></div><a id="site" href="https://eduhakimov.github.io/">Asosiy sayt</a></div></header>
+<header class="top"><div class="in"><a class="logo" href="#/"><i>Tz</i><span id="brand">Tez yozish</span></a><nav id="nav"></nav><div id="hud"></div><a id="site" href="https://eduhakimov.github.io/" aria-label="Asosiy sayt">Asosiy sayt</a></div></header>
 <main id="app"></main>
 <noscript><p style="padding:24px">JavaScript kerak.</p></noscript>
 <script type="module" src="js/app.js"></script>

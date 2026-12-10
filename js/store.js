@@ -3,7 +3,7 @@
 const KEY = 'tezyozish.v1';
 const DEF = () => ({
   v: 1,
-  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false, goal: 5 },
+  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false, goal: 5, accent: 'violet', scene: 'aurora', motion: true, ob: false, game: 'rain' },
   progress: {}, keys: {}, history: [], gm: { xp: 0, streak: 0, last: '', best: 0, hi: 0, days: {}, badges: {} }, last: { layout: 'lotin', lesson: null }, updated: 0
 });
 let data = DEF();
