@@ -3,12 +3,12 @@
 const KEY = 'tezyozish.v1';
 const DEF = () => ({
   v: 1,
-  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false, goal: 5, accent: 'violet', scene: 'aurora', motion: true, ob: false, game: 'rain' },
-  progress: {}, keys: {}, history: [], gm: { xp: 0, streak: 0, last: '', best: 0, hi: 0, days: {}, badges: {} }, last: { layout: 'lotin', lesson: null }, updated: 0
+  settings: { layout: 'lotin', lang: '', theme: 'dark', keyboard: true, hands: true, sound: true, size: 'm', input: 'physical', unlock: false, goal: 5, accent: 'violet', scene: 'aurora', motion: true, ob: false, game: 'rain', block: true, voice: false, kstyle: 'standard', hmode: 'both', bs: true, a11y: { low: false, dys: false, blind: false, deaf: false, one: '' } },
+  progress: {}, keys: {}, history: [], gm: { xp: 0, streak: 0, last: '', best: 0, hi: 0, days: {}, badges: {} }, last: { layout: 'lotin', lesson: null }, pairs: {}, practice: {}, partial: { n: 0, sec: 0 }, placed: {}, skipped: {}, attempts: [], certs: [], updated: 0
 });
 let data = DEF();
 const subs = new Set();
-try { const raw = localStorage.getItem(KEY); if (raw) data = Object.assign(DEF(), JSON.parse(raw)); data.settings = Object.assign(DEF().settings, data.settings); data.gm = Object.assign(DEF().gm, data.gm); } catch (e) { /* bo'sh */ }
+try { const raw = localStorage.getItem(KEY); if (raw) data = Object.assign(DEF(), JSON.parse(raw)); data.settings = Object.assign(DEF().settings, data.settings); data.gm = Object.assign(DEF().gm, data.gm); data.settings.a11y = Object.assign(DEF().settings.a11y, data.settings.a11y); } catch (e) { /* bo'sh */ }
 
 export const Store = {
   get data() { return data; },
@@ -25,6 +25,7 @@ export const Store = {
     data.last = { layout, lesson: lesson.id };
     this.save();
   },
+  markDone(layout, id) { const p = (data.progress[layout] = data.progress[layout] || {}); const o = p[id] || { stars: 0, wpm: 0, acc: 100, tries: 0 }; o.stars = Math.max(1, o.stars); o.tries++; o.at = Date.now(); p[id] = o; this.save(); },
   addHistory(h) {
     data.history.push({ at: Date.now(), layout: h.layout, lesson: h.lesson || '', title: h.title || '', mode: h.mode, stars: h.stars || 0,
       wpm: Math.round(h.wpm * 10) / 10, acc: Math.round(h.acc * 10) / 10, err: h.err, sec: Math.round(h.sec) });
@@ -32,8 +33,22 @@ export const Store = {
   },
   addKeys(layout, errMap) {
     const k = (data.keys[layout] = data.keys[layout] || {});
-    for (const [ch, r] of Object.entries(errMap)) { const o = (k[ch] = k[ch] || { n: 0, e: 0 }); o.n += r.n; o.e += r.e; }
+    for (const [ch, r] of Object.entries(errMap)) { const o = (k[ch] = k[ch] || { n: 0, e: 0, ms: 0, c: 0 }); o.n += r.n; o.e += r.e; o.ms = (o.ms || 0) + (r.ms || 0); o.c = (o.c || 0) + (r.c || 0); }
   },
+  addPairs(layout, pairMap) {
+    const k = ((data.pairs = data.pairs || {})[layout] = data.pairs[layout] || {});
+    for (const [p, r] of Object.entries(pairMap)) { const o = (k[p] = k[p] || { n: 0, e: 0, ms: 0, c: 0 }); o.n += r.n; o.e += r.e; o.ms += r.ms; o.c += r.c; }
+    const keys = Object.keys(k); if (keys.length > 400) keys.sort((a, b) => k[a].n - k[b].n).slice(0, keys.length - 400).forEach(x => delete k[x]);
+  },
+  /* So'nggi 10 urinishni qayta ko'rish uchun saqlash */
+  addAttempt(a) { (data.attempts = data.attempts || []).push(a); if (data.attempts.length > 10) data.attempts.splice(0, data.attempts.length - 10); },
+  /* Mashq vaqti: typ = yozish, learn = o'rganish (ko'rsatma, yangi tugma), tot = umumiy */
+  addTime(day, typ, learn, tot) { const p = ((data.practice = data.practice || {})[day] = data.practice[day] || { typ: 0, learn: 0, tot: 0 }); p.typ += typ; p.learn += learn; p.tot += tot; },
+  addPartial(sec) { const p = (data.partial = data.partial || { n: 0, sec: 0 }); p.n++; p.sec += sec; },
+  skip(layout, id) { ((data.skipped = data.skipped || {})[layout] = data.skipped[layout] || {})[id] = 1; this.save(); },
+  isSkipped(layout, id) { return !!((data.skipped || {})[layout] || {})[id]; },
+  place(layout, idx) { (data.placed = data.placed || {})[layout] = idx; this.save(); },
+  placedIdx(layout) { return ((data.placed || {})[layout]); },
   progressOf(layout) { return data.progress[layout] || {}; },
   merge(remote) {
     if (!remote) return;

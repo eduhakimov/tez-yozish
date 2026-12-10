@@ -339,3 +339,62 @@ a.bc.bl{color:inherit;transition:.2s} a.bc.bl:hover{transform:translateY(-2px);b
 :root[data-bg=mountains] #bg,:root[data-bg=ocean] #bg,:root[data-bg=city] #bg,:root[data-bg=space] #bg{opacity:.7}
 :root[data-bg=city] .lit{opacity:.45}
 :root[data-bg=mountains] .panel,:root[data-bg=ocean] .panel,:root[data-bg=city] .panel,:root[data-bg=space] .panel,:root[data-bg=plain] .panel{background:color-mix(in srgb,var(--bg) 62%,transparent);border-radius:22px;padding:22px}
+
+/* ===== 4-versiya: to'liq funksiyalar ===== */
+:root[data-size=xl]{--tsize:38px} :root[data-size=xxl]{--tsize:46px}
+.txt.flow i.wrong{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent);text-decoration:underline}
+.txt.fl-ok{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 55%,transparent)} .txt.fl-bad{box-shadow:0 0 0 3px var(--bad)}
+/* qo'l yo'riqnomasi rejimlari va langar */
+.hnd.hm-left .fg[data-f^=r],.hnd.hm-left .fg[data-f=th][data-side=r]{opacity:.12} .hnd.hm-right .fg[data-f^=l],.hnd.hm-right .fg[data-f=th][data-side=l]{opacity:.12}
+.hands .fg.anc{fill:var(--warn);stroke:transparent;filter:drop-shadow(0 0 7px var(--warn))}
+/* dars ekrani: yangi tugmalar */
+.ltools button small{font:800 12px var(--fb)} .ltools{display:flex;gap:6px;flex-wrap:wrap}
+.gpop{position:absolute;right:0;top:52px;z-index:30;width:min(340px,92vw);padding:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);box-shadow:var(--shadow);display:grid;gap:10px} .ltop{position:relative}
+.gks{display:flex;flex-wrap:wrap;gap:6px} .gk{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-size:12.5px;font-weight:700} .gk.on{background:var(--grad);color:#fff;border-color:transparent}
+.lnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;color:var(--mut);font-size:13px} .lnav .btn{padding:9px 16px;font-size:14px} .btn.dis{opacity:.35;pointer-events:none}
+/* ko'rsatma-dars */
+.guide{max-width:560px;margin:10px auto;padding:24px;border-radius:26px;background:var(--glass);border:1px solid var(--line);text-align:center;animation:obin .45s cubic-bezier(.2,.8,.2,1)}
+.gart-w{width:min(320px,80%);margin:0 auto 6px} .gart{width:100%;height:auto;display:block} .guide h2{margin:6px 0} .gcap{font-size:18px;line-height:1.55;color:var(--fg);margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--surf)}
+.gdots{display:flex;gap:7px;justify-content:center;margin-bottom:14px} .gdots i{width:9px;height:9px;border-radius:50%;background:var(--surf2)} .gdots i.on{background:var(--grad);width:26px;border-radius:9px;transition:.3s}
+.guide .acts{justify-content:center}
+/* yo'l xaritasi: dars turi belgilari, asboblar paneli */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0} .toolbar .btn{padding:10px 18px;font-size:14px}
+.node .nc{position:relative} .node .ti{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;text-decoration:none}
+.node .ti svg{width:14px;height:14px;fill:none;stroke:var(--acc2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Mundarija */
+.outl{width:min(560px,100%);max-height:86vh;overflow:auto} .oh{display:flex;justify-content:space-between;align-items:center} .outl ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.outl li button{width:100%;display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);transition:.2s} .outl li button:hover{background:var(--surf2);transform:translateX(3px)}
+.outl b{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--g2);color:#fff} .outl span{display:block;color:var(--mut);font-size:12.5px} .outl em{font-style:normal;font-size:12.5px;color:var(--acc2);font-weight:800;white-space:nowrap}
+/* klaviatura uslublari */
+:root[data-kstyle=glass] .key{background:color-mix(in srgb,var(--fg) 8%,transparent);backdrop-filter:blur(6px);border-color:color-mix(in srgb,var(--fg) 25%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+:root[data-kstyle=marble] .key{background:linear-gradient(135deg,color-mix(in srgb,var(--fg) 14%,var(--bg)),color-mix(in srgb,var(--fg) 4%,var(--bg)) 55%,color-mix(in srgb,var(--fg) 12%,var(--bg)));color:var(--fg);box-shadow:0 2px 0 var(--line)}
+:root[data-kstyle=cartoon] .key{border:3px solid var(--fg);border-radius:12px;background:var(--bg2);color:var(--fg);box-shadow:0 4px 0 var(--fg);font-weight:900}
+:root[data-kstyle=classic] .key{border-radius:5px;background:linear-gradient(var(--surf2),var(--surf));border:1px solid var(--line);box-shadow:0 3px 0 color-mix(in srgb,var(--bg) 60%,#000),inset 0 1px 0 rgba(255,255,255,.15)}
+:root[data-kstyle=modern] .key{border-radius:3px;border:0;background:var(--surf2);color:var(--fg);border-bottom:2px solid var(--acc)}
+:root[data-kstyle=wobbly] .key{border-radius:48% 52% 45% 55%/55% 45% 55% 45%;background:var(--surf2);color:var(--fg)} :root[data-kstyle=wobbly] .key:nth-child(odd){transform:rotate(-1.5deg)} :root[data-kstyle=wobbly] .key:nth-child(even){transform:rotate(1.5deg)}
+:root[data-kstyle=colorful] .key[class*=f-]{background:color-mix(in srgb,var(--c) 38%,transparent);color:var(--fg);border-color:color-mix(in srgb,var(--c) 70%,transparent)}
+.ksl{display:flex;gap:10px;flex-wrap:wrap} .ks{width:92px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--surf);display:grid;gap:6px;justify-items:center;transition:.2s} .ks.on{border-color:var(--acc)} .ks b{font-size:12px}
+.ks .kb.mini{display:flex;flex-direction:row;gap:4px;padding:0;background:none;border:0} .ks .kb.mini i{width:16px;height:18px;border-radius:5px;background:var(--surf2);display:block;border:1px solid var(--line)}
+.ks[data-kstyle=cartoon] i{border:2px solid var(--fg);border-radius:6px;box-shadow:0 2px 0 var(--fg)} .ks[data-kstyle=glass] i{background:color-mix(in srgb,var(--fg) 10%,transparent)} .ks[data-kstyle=marble] i{background:linear-gradient(135deg,color-mix(in srgb,var(--fg) 20%,var(--bg)),var(--bg))} .ks[data-kstyle=classic] i{border-radius:2px;box-shadow:0 2px 0 #0006} .ks[data-kstyle=modern] i{border-radius:1px;border:0;border-bottom:2px solid var(--acc)} .ks[data-kstyle=wobbly] i{border-radius:50%} .ks[data-kstyle=colorful] i:nth-child(1){background:#fb7185}.ks[data-kstyle=colorful] i:nth-child(2){background:#fbbf24}.ks[data-kstyle=colorful] i:nth-child(3){background:#34d399}.ks[data-kstyle=colorful] i:nth-child(4){background:#22d3ee}
+#nm,.fld input{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:inherit;font:inherit;min-width:220px}
+/* issiqlik xaritasi, barmoqlar, rejim */
+.heatk .key.hm{background:color-mix(in srgb,var(--hc) calc(var(--ha)*70%),transparent)!important;color:var(--fg);border-color:var(--hc)} .heatk .key.hz{opacity:.4}
+.heatk .key{--u:34px;--g:5px} .legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin:6px 0} .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:4px;vertical-align:middle}
+.lchart{width:100%;height:130px;display:block;background:var(--surf);border-radius:14px;margin:4px 0}
+.fms{display:grid;gap:8px} .fm{display:grid;grid-template-columns:170px 1fr 80px 46px;gap:10px;align-items:center;font-size:13.5px} .fm i{height:9px;border-radius:9px;background:var(--surf2);overflow:hidden} .fm u{display:block;height:100%;background:var(--g2);border-radius:9px} .fm em{font-style:normal;color:var(--ok);font-weight:800} .fm em.bad{color:var(--bad)} .fm span{color:var(--mut)}
+.pcs{display:flex;gap:8px;flex-wrap:wrap} .pcs div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:12px;background:var(--surf);min-width:62px} .pcs kbd{font-size:20px} .pcs span{font-size:11px;color:var(--mut)}
+.pbars{display:flex;gap:6px;align-items:flex-end;height:90px;margin:8px 0} .pb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end} .pb i{width:100%;min-height:3px;border-radius:6px;background:var(--g2);display:block} .pb span{font-size:10.5px;color:var(--mut)}
+.nt{font-size:13px;margin:6px 0 0} .hist .pl{width:34px;height:30px;border-radius:9px;background:var(--surf2);border:1px solid var(--line)} .hist div{grid-template-columns:90px 1fr 90px 60px 70px 40px}
+.certs{display:flex;gap:10px;flex-wrap:wrap} .cert-i{padding:12px 16px;border-radius:14px;background:var(--surf);border:1px solid var(--line);text-align:left;display:grid;gap:2px} .cert-i span{font-size:12.5px;color:var(--mut)}
+.certc{width:min(820px,100%);max-height:92vh;overflow:auto} .certv svg{width:100%;height:auto;border-radius:12px;display:block} .certb{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.pbk .pbt{font:500 22px/1.8 var(--fm);padding:14px;border-radius:14px;background:var(--surf);margin:10px 0} .pbt i{font-style:normal} .pbt i.done{color:var(--ok)} .pbt i.wrong{color:var(--bad);text-decoration:underline} .pbt i.cur{background:color-mix(in srgb,var(--acc) 40%,transparent)}
+/* qulaylik */
+.a11y{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px} .a11c{text-align:left;padding:16px;border-radius:18px;border:2px solid var(--line);background:var(--surf);display:grid;gap:6px;transition:.2s} .a11c span{color:var(--mut);font-size:13.5px} .a11c em{font-style:normal;font-weight:800;color:var(--acc2);font-size:13px} .a11c.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+:root[data-a11y~=dys] body{letter-spacing:.06em;word-spacing:.18em;line-height:1.8;font-family:Verdana,'Trebuchet MS',var(--fb)} :root[data-a11y~=dys] .txt.flow{letter-spacing:.1em;word-spacing:.3em}
+:root[data-a11y~=low] #bg,:root[data-a11y~=blind] #bg{display:none} :root[data-a11y~=low] body::before,:root[data-a11y~=blind] body::before{display:none}
+:root[data-a11y~=blind]{--fg:#fff;--mut:#e5e7eb;--line:rgba(255,255,255,.55);--bg:#000;--bg2:#000} :root[data-a11y~=blind] .btn{border-width:2px}
+:root[data-a11y~=low] .modes,:root[data-a11y~=blind] .modes,:root[data-a11y~=low] .mode[href='#/oyin'],:root[data-a11y~=blind] #nav a[href='#/oyin']{display:none} :root[data-a11y~=low] #nav a[href='#/oyin']{display:none}
+/* fikr-mulohaza tugmasi */
+#fbtn{position:fixed;left:18px;bottom:18px;z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:var(--g2);box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 45%,transparent);display:grid;place-items:center;transition:.2s} #fbtn:hover{transform:translateY(-3px) scale(1.05)} #fbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
+.fbk textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:inherit;font:inherit;margin:8px 0}
+@media(max-width:700px){.fm{grid-template-columns:110px 1fr 64px 40px;font-size:12.5px}.hist div{grid-template-columns:70px 1fr 64px 40px}.hist .pl{display:none}.heatk{display:block!important}.heatk .key{--u:22px;--g:3px}#fbtn{bottom:76px}}

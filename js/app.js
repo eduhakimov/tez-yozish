@@ -1,6 +1,7 @@
 import { LAYOUTS, FINGER_NAME, ROW_NAME, fingerOf } from './layouts.js';
-import { buildCourse, testText, sanitize } from './curriculum.js';
-import { analyze, starsFor } from './engine.js';
+import { buildCourse, testText, sanitize, dynamicText } from './curriculum.js';
+import { guideArt, pts, statsHTML, wireStats as wireStats, playbackHTML, runPlayback, certSVG, downloadCert, certLevel, speak, feedbackHTML, wireFeedback, a11yHTML, applyA11y } from './pro.js';
+import { analyze, starsFor, isPerfect, minAccFor } from './engine.js';
 import { Store } from './store.js';
 import { t, setLang, detectLang, LANGS } from './i18n.js';
 import { renderKeyboard, renderHands } from './kbd.js';
@@ -16,6 +17,7 @@ import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSV
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const S = () => Store.data.settings;
+const KSTYLES = [['standard', 'Oddiy'], ['glass', 'Shisha'], ['marble', 'Marmar'], ['cartoon', 'Multfilm'], ['classic', 'Klassik'], ['modern', 'Zamonaviy'], ['wobbly', 'Yumshoq'], ['colorful', 'Rangli']];
 let run = null, cleanup = null;
 
 /* ---------- umumiy ---------- */
@@ -26,7 +28,8 @@ function applySettings() {
   injectAccents();
   const ac = ACCENTS.find(x => x.id === S().accent && (x.lv <= lvNow || S().unlock)) || ACCENTS[0], sc = SCENES.find(x => x.id === S().scene && (x.lv <= lvNow || S().unlock)) || SCENES[0];
   document.documentElement.dataset.accent = ac.id; document.documentElement.dataset.motion = S().motion === false ? 'off' : 'on'; applyScene(sc.id);
-  document.documentElement.dataset.size = S().size;
+  document.documentElement.dataset.size = S().size; document.documentElement.dataset.kstyle = S().kstyle || 'standard';
+  const A = S().a11y || {}; document.documentElement.dataset.a11y = ['low', 'dys', 'blind', 'deaf'].filter(k => A[k]).join(' ') || 'none';
   $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
   $('#brand').textContent = t('brand');
@@ -46,21 +49,25 @@ const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 
 function leave() { if (run) { run.destroy(); run = null; } if (cleanup) { cleanup(); cleanup = null; } }
 
+const passedL = (lay, l) => { const r = Store.progressOf(lay)[l.id]; return !!((r && r.stars >= 1) || Store.isSkipped(lay, l.id)); };
+const placedOf = lay => { const v = Store.placedIdx(lay); return v === undefined ? -1 : v; };
+const cleared = (course, i) => passedL(course.layoutId, course.lessons[i]) || i <= placedOf(course.layoutId);
 function isUnlocked(course, i) {
   if (S().unlock || i === 0) return true;
-  const p = Store.progressOf(course.layoutId);
-  return (p[course.lessons[i - 1].id] || {}).stars >= 1;
+  return cleared(course, i - 1) || i <= placedOf(course.layoutId) + 1;
 }
 function courseState(layoutId) {
   const c = buildCourse(layoutId), p = Store.progressOf(layoutId);
-  const done = c.lessons.filter(l => (p[l.id] || {}).stars >= 1).length;
+  const done = c.lessons.filter((l, i) => cleared(c, i)).length;
   const st = c.lessons.reduce((a, l) => a + ((p[l.id] || {}).stars || 0), 0);
-  const nextIdx = c.lessons.findIndex(l => !((p[l.id] || {}).stars >= 1));
+  const nextIdx = c.lessons.findIndex((l, i) => !cleared(c, i));
   return { c, p, done, st, nextIdx };
 }
 
 /* ---------- bosh sahifa ---------- */
 const PAL = ['#8b7cff', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#fb7185', '#f472b6', '#60a5fa', '#a3e635'];
+const TYPEIC = { guide: '<svg viewBox="0 0 24 24"><path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-6"/></svg>', game: ICONG(), dynamic: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>' };
+function ICONG() { return '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4"/></svg>'; }
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const ICON = {
@@ -88,12 +95,12 @@ function home() {
     const col = PAL[si % PAL.length], n = sg.lessons.length, H = 70 + n * 96;
     const pts = sg.lessons.map((l, i) => [50 + Math.sin(i * 0.9) * 30, 52 + i * 96]);
     const path = k => pts.slice(0, k).map((q, i) => { if (!i) return `M${q[0]} ${q[1]}`; const o = pts[i - 1], m = (o[1] + q[1]) / 2; return `C${o[0]} ${m} ${q[0]} ${m} ${q[0]} ${q[1]}`; }).join(' ');
-    const dn = sg.lessons.filter(l => (p[l.id] || {}).stars >= 1).length;
+    const dn = sg.lessons.filter(l => cleared(c, l.n - 1)).length;
     const nodes = sg.lessons.map((l, i) => {
-      const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = r && r.stars >= 1, cur = gi === target.n - 1;
+      const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = cleared(c, gi), cur = gi === target.n - 1;
       const st = cur ? 'cur' : ok ? 'ok' : un ? 'open' : 'lock', tag = un ? 'a' : 'span';
       return `<${tag} class="node ${st}" style="left:${pts[i][0]}%;top:${pts[i][1]}px" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}>
-        <span class="nc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}</span>${ok ? `<span class="nst">${stars(r.stars)}</span>` : ''}<span class="nl">${esc(l.title)}</span>${cur ? `<span class="here">${t('you_here')}</span>` : ''}</${tag}>`;
+        <span class="nc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}${TYPEIC[l.type] ? `<u class="ti">${TYPEIC[l.type]}</u>` : ''}</span>${ok && r && r.stars ? `<span class="nst">${stars(r.stars)}</span>` : ''}<span class="nl">${esc(l.title)}</span>${cur ? `<span class="here">${t('you_here')}</span>` : ''}</${tag}>`;
     }).join('');
     const prog = path(Math.min(n, dn + 1));
     const open = sg.lessons.some(l => l.n - 1 === target.n - 1) || (dn > 0 && dn < n);
@@ -110,11 +117,13 @@ function home() {
       <div class="hr"><div class="bubble">${hi}</div><div class="mw big">${mascot('idle', 220, 'float')}</div>
         <span class="fk k1">${L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O\u2018'}</span><span class="fk k2">${L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G\u2018'}</span><span class="fk k3">${L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>
     ${bento}
+    <div class="toolbar"><button class="btn" id="tb-ol">Mundarija</button><a class="btn" href="#/joylashtirish">Joylashtirish testi</a><a class="btn" href="#/qulaylik">Qulaylik</a></div>
     <h2 class="sec">${t('layout_t')}</h2><div class="segs">${seg}</div>
     <div class="chips ulang">${LANGS.map(([v, l]) => `<button class="chip ${document.documentElement.lang === v ? 'on' : ''}" data-ul="${v}">${l}</button>`).join('')}</div>
     <h2 class="sec">${t('modes')}</h2><div class="modes">${modes}</div>
     <h2 class="sec">${t('road')} <small>${t('lessons_n', { a: done, b: c.lessons.length })} · ${t('stars_n', { n: courseState(lay).st })}</small></h2>${road}`;
   app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); home(); });
+  $('#tb-ol').onclick = outline;
   app.querySelectorAll('[data-ul]').forEach(b => b.onclick = () => { Store.setting('lang', b.dataset.ul); applySettings(); home(); });
   const cur = app.querySelector('.node.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
   /* yozish namoyishi */
@@ -125,19 +134,31 @@ function home() {
 
 /* ---------- yozish oynasi uchun umumiy qobiq ---------- */
 function shell(layoutId, opts) {
+  const A = S().a11y || {}, hmodes = ['both', 'left', 'right'], hl = { both: 'Ikki qo\'l', left: 'Chap qo\'l', right: 'O\'ng qo\'l' };
   app.innerHTML = `<div class="lw ${S().keyboard ? '' : 'nokb'} ${S().hands ? '' : 'nohands'}" id="lw">
     <div class="ltop"><a class="back" href="${opts.back}">← ${t('back')}</a><div class="ltitle">${esc(opts.title)}</div>
-      <div class="ltools"><button id="b-rs" title="${t('restart')}">↻</button><button id="b-kb" class="${S().keyboard ? 'on' : ''}" title="${t('s_kb')}">⌨</button><button id="b-hd" class="${S().hands ? 'on' : ''}" title="${t('s_hands')}">✋</button><button id="b-sn" class="${S().sound ? 'on' : ''}" title="${t('s_sound')}">♪</button></div></div>
+      <div class="ltools"><button id="b-rs" title="${t('restart')}">↻</button><button id="b-kb" class="${S().keyboard ? 'on' : ''}" title="${t('s_kb')}">⌨</button><button id="b-hd" class="${S().hands ? 'on' : ''}" title="${t('s_hands')}">✋</button><button id="b-hm" title="Qo'l yo'riqnomasi: ${hl[S().hmode || 'both']}"><small>${{ both: '2', left: 'L', right: 'R' }[S().hmode || 'both']}</small></button><button id="b-sn" class="${S().sound ? 'on' : ''}" title="${t('s_sound')}">♪</button><button id="b-gr" title="Sozlamalar">⚙</button></div></div>
+    <div class="gpop" id="gpop" hidden><label class="sw"><input type="checkbox" id="g-bl" ${S().block ? 'checked' : ''}><i></i><span>Xatoda to'xtash (block on error)</span></label>
+      <label class="sw"><input type="checkbox" id="g-vo" ${S().voice ? 'checked' : ''}><i></i><span>Ovozli yo'l-yo'riq</span></label>
+      <div class="gks">${KSTYLES.map(([k, n]) => `<button class="gk ${S().kstyle === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div></div>
     <div class="goal">${opts.sub || ''}</div>
     <div class="prog"><i id="pg"></i></div>
     <div id="intro"></div><div id="area" class="area"></div>
     <div class="coach" id="coach"><span class="cb" id="cb"></span><div class="mw">${mascot('idle', 76)}</div></div>
     <div class="live"><div><b id="l-w">0</b><span>${t('wpm')}</span></div><div><b id="l-a">100%</b><span>${t('acc')}</span></div><div><b id="l-e">0</b><span>${t('errs')}</span></div><div><b id="l-t">0:00</b><span>${t('time')}</span></div></div>
-    <div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div></div>`;
+    <div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div>
+    ${opts.nav ? `<div class="lnav"><a class="btn ${opts.nav.prev ? '' : 'dis'}" ${opts.nav.prev ? `href="#/dars/${layoutId}/${opts.nav.prev.id}"` : ''}>← Oldingi</a><span>${esc(opts.nav.label || '')}</span><button class="btn" id="b-sk">${opts.nav.next ? "O'tkazish →" : ''}</button></div>` : ''}</div>`;
   const kbd = renderKeyboard($('#kbd'), layoutId), hands = renderHands($('#hnd'));
+  hands.mode(S().hmode || 'both');
   const lw = $('#lw');
   const tog = (id, key, cls) => $(id).onclick = e => { const v = !S()[key]; Store.setting(key, v); e.currentTarget.classList.toggle('on', v); if (cls) lw.classList.toggle(cls, !v); if (key === 'sound' && run) run.sound = v; };
   tog('#b-kb', 'keyboard', 'nokb'); tog('#b-hd', 'hands', 'nohands'); tog('#b-sn', 'sound');
+  $('#b-hm').onclick = () => { const m = hmodes[(hmodes.indexOf(S().hmode || 'both') + 1) % 3]; Store.setting('hmode', m); hands.mode(m); $('#b-hm small').textContent = { both: '2', left: 'L', right: 'R' }[m]; $('#b-hm').title = "Qo'l yo'riqnomasi: " + hl[m]; };
+  $('#b-gr').onclick = () => { $('#gpop').hidden = !$('#gpop').hidden; };
+  $('#g-bl').onchange = e => { Store.setting('block', e.target.checked); if (run) run.sess.block = e.target.checked; };
+  $('#g-vo').onchange = e => Store.setting('voice', e.target.checked);
+  app.querySelectorAll('.gk').forEach(b => b.onclick = () => { Store.setting('kstyle', b.dataset.k); applySettings(); app.querySelectorAll('.gk').forEach(x => x.classList.toggle('on', x === b)); });
+  if (opts.nav && opts.nav.next) $('#b-sk').onclick = () => { if (opts.nav.skip) opts.nav.skip(); location.hash = `#/dars/${layoutId}/${opts.nav.next.id}`; };
   return { kbd, hands, lw };
 }
 function liveUpdater(limit, len) {
@@ -169,18 +190,35 @@ function lesson(layoutId, id) {
   if (!ls) return home();
   const idx = ls.n - 1;
   if (!isUnlocked(c, idx)) { location.hash = '#/'; return; }
+  if (ls.type === 'game') return rain({ ls, layoutId });
   Store.data.last = { layout: layoutId, lesson: id }; Store.save();
-  const { kbd, hands } = shell(layoutId, { back: '#/', title: `${ls.n}. ${ls.title}`, sub: t('goal', { n: ls.goal }) });
+  const A = S().a11y || {}, noAnchor = !!(A.one || A.blind);
+  const nav = { prev: c.lessons[idx - 1], next: c.lessons[idx + 1], label: `${ls.n} / ${c.lessons.length}`, skip: () => Store.skip(layoutId, ls.id) };
+  const sub = [ls.goal ? t('goal', { n: ls.goal }) : '', ls.hint || '', ls.anchor && noAnchor ? "Bu mashq sizning rejimingizda ixtiyoriy: o'tkazib yuborish mumkin." : ''].filter(Boolean).join(' · ');
+  const { kbd, hands } = shell(layoutId, { back: '#/', title: `${ls.n}. ${ls.title}`, sub, nav });
+  const T = { t0: performance.now(), learn: 0, typ: 0, done: false, li: performance.now() };
+  const offs = [];
+  const flush = () => {
+    if (T.flushed) return; T.flushed = true;
+    const tot = Math.min(3600, (performance.now() - T.t0) / 1000); let part = 0;
+    if (run && !run.sess.done && run.sess.total > 0) { part = run.sess.elapsed(); Store.addPartial(part); }
+    Store.addTime(PG.dayKey(), T.typ + part, T.learn, tot); Store.save(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* */ }
+  };
+  cleanup = () => { offs.forEach(f => f()); flush(); };
+  if (ls.anchor && !noAnchor) hands.anchor(ls.anchor);
+  if (ls.type === 'guide') return guideLesson(layoutId, ls, T, offs, nav);
+  let text = ls.text;
+  if (ls.dynamic) { const dt = dynamicText(layoutId, { keys: Store.data.keys[layoutId], pairs: (Store.data.pairs || {})[layoutId] }, Math.floor(Date.now() / 120000)); if (dt) text = dt; }
   const start = () => {
     $('#intro').innerHTML = ''; $('#area').hidden = false;
-    if (run) run.destroy();
+    if (run) { if (!run.sess.done && run.sess.total > 0) Store.addPartial(run.sess.elapsed()); run.destroy(); }
     $('#pg').style.width = '0%';
     run = new TypingRun({
-      el: $('#area'), layoutId, text: ls.text, view: ls.view, kbd, hands, sound: S().sound, inputMode: S().input,
-      onTick: liveUpdater(0, ls.text.length),
+      el: $('#area'), layoutId, text, view: ls.view, kbd, hands, sound: S().sound, inputMode: S().input, block: S().block || ls.view === 'cards', visual: !!A.deaf,
+      onTick: liveUpdater(0, text.length),
       onEnter: e => { if ($('.modal')) { e.preventDefault(); $('.modal .pri').click(); } },
       onEscape: () => { location.hash = '#/'; },
-      onFinish: (st, sess) => finishLesson(layoutId, ls, st, sess)
+      onFinish: (st, sess) => { T.typ += st.sec; finishLesson(layoutId, ls, st, sess, text); }
     });
   };
   $('#b-rs').onclick = () => { const m = $('.modal'); if (m) m.remove(); start(); };
@@ -190,13 +228,38 @@ function lesson(layoutId, id) {
       return `<div class="ik"><kbd>${esc(isLetterCh(ch) ? ch.toUpperCase() : ch)}</kbd><div><b>${FINGER_NAME[f]}</b><span>${ROW_NAME[L.rowOf(code)]}</span></div></div>`; }).join('');
     $('#intro').innerHTML = `<div class="intro"><h2>${t('new_keys')}</h2><div class="iks">${rows}</div><button class="btn pri" id="go">${t('go')}</button><small>${t('go_hint')}</small></div>`;
     kbd.intro(ls.intro); hands.set(ls.intro.map(fingerOf));
-    const onEnter = e => { if (e.key === 'Enter' && $('#go')) { e.preventDefault(); $('#go').click(); } };
-    document.addEventListener('keydown', onEnter); cleanup = () => document.removeEventListener('keydown', onEnter);
-    $('#go').onclick = () => { document.removeEventListener('keydown', onEnter); cleanup = null; start(); };
-  } else start();
+    speak(ls.intro.map(code => `${L.map[code][0]} harfi: ${FINGER_NAME[fingerOf(code)]} bilan`).join('. '), S().voice);
+    const go = () => { document.removeEventListener('keydown', onEnter); T.learn += (performance.now() - T.li) / 1000; start(); };
+    const onEnter = e => { if (e.key === 'Enter' && $('#go')) { e.preventDefault(); go(); } };
+    document.addEventListener('keydown', onEnter); offs.push(() => document.removeEventListener('keydown', onEnter));
+    $('#go').onclick = go;
+  } else { speak(ls.hint ? ls.title + '. ' + ls.hint : ls.title, S().voice); start(); }
 }
 const isLetterCh = c => /\p{L}/u.test(c);
 
+/* Ko'rsatma-dars: rasmli qadamlar, matn subtitr vazifasini bajaradi */
+function guideLesson(layoutId, ls, T, offs, nav) {
+  $('#area').hidden = true; $('#kbd').hidden = true; $('#hnd').hidden = true; app.querySelector('.live').hidden = true; app.querySelector('.coach').hidden = true;
+  let i = 0; const n = ls.steps.length;
+  const draw = () => {
+    const s = ls.steps[i];
+    $('#intro').innerHTML = `<div class="guide"><div class="gart-w">${guideArt(s.art)}</div><h2>${esc(s.t)}</h2><p class="gcap" aria-live="polite">${esc(s.d)}</p>
+      <div class="gdots">${ls.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="acts">${i ? '<button class="btn" id="gp">← Orqaga</button>' : ''}<button class="btn pri" id="gn">${i < n - 1 ? 'Davom etish →' : 'Tugatish'}</button></div></div>`;
+    $('#pg').style.width = ((i + 1) / n * 100) + '%'; speak(s.t + '. ' + s.d, S().voice);
+    if ($('#gp')) $('#gp').onclick = () => { i--; draw(); };
+    $('#gn').onclick = () => { if (i < n - 1) { i++; draw(); } else done(); };
+  };
+  const done = () => {
+    T.learn += (performance.now() - T.li) / 1000;
+    Store.markDone(layoutId, ls.id);
+    const nx = nav.next; location.hash = nx ? `#/dars/${layoutId}/${nx.id}` : '#/';
+  };
+  $('#b-rs').onclick = () => { i = 0; draw(); };
+  const k = e => { if (e.key === 'Enter' && $('#gn')) { e.preventDefault(); $('#gn').click(); } };
+  document.addEventListener('keydown', k); offs.push(() => document.removeEventListener('keydown', k));
+  draw();
+}
 const lang = () => document.documentElement.lang || 'uz';
 const metric = (v, lab, dec = 0, suf = '') => `<div><b data-to="${v}" data-dec="${dec}" data-suf="${suf}">0</b><span>${lab}</span></div>`;
 function rewardHTML(a) {
@@ -212,54 +275,74 @@ function animateCard(m, big) {
   if (big) setTimeout(() => confetti(big), 250);
   hud();
 }
-function finishLesson(layoutId, ls, st, sess) {
-  const stn = starsFor(st, ls.goal);
+function saveAttempt(layoutId, title, sess) {
+  const h = Store.data.history[Store.data.history.length - 1]; if (!h) return;
+  Store.addAttempt({ ref: h.at, title, text: sess.text, bk: sess.block, lg: sess.log.slice(0, 600).map(x => [x.t, x.ok ? '' : x.got]) });
+}
+function finishLesson(layoutId, ls, st, sess, text) {
+  const stn = starsFor(st, ls.goal, { minAcc: minAccFor(ls.n), len: text.length }), perfect = isPerfect(st, ls.goal);
   Store.lessonResult(layoutId, ls, Object.assign({}, st, { stars: stn }));
-  Store.addKeys(layoutId, sess.errMap); Store.save();
-  const aw = PG.award({ mode: 'dars', sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: stn });
+  Store.addKeys(layoutId, sess.errMap); Store.addPairs(layoutId, sess.pairMap); saveAttempt(layoutId, ls.title, sess); Store.save();
+  const aw = PG.award({ mode: 'dars', sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: stn, perfect });
   const c = buildCourse(layoutId), nxt = c.lessons[ls.n];
   const weak = analyze(sess, layoutId), passed = stn >= 1;
-  const m = modal(`<div class="rh">${mascot(stn >= 3 ? 'happy' : passed ? 'idle' : 'sad', 96, 'float')}<div><h2>${t('res_t')}</h2><p class="verdict ${passed ? 'ok' : 'no'}">${passed ? t('pass') : t('failed')}</p></div></div>
+  const m = modal(`<div class="rh">${mascot(stn >= 3 ? 'happy' : passed ? 'idle' : 'sad', 96, 'float')}<div><h2>${t('res_t')}</h2><p class="verdict ${passed ? 'ok' : 'no'}">${perfect ? 'Mukammal natija!' : passed ? t('pass') : t('failed')}</p></div></div>
     <div class="stars big">${stars(stn)}</div>
-    <div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div></div>
-    <p class="goalnote">${t('goal', { n: ls.goal })}</p>${rewardHTML(aw)}
+    <div class="res">${metric(st.wpm, t('wpm') + ' (ATS)', 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Real aniqlik', 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div><div><b>${Math.round(pts(layoutId))}</b><span>Profil (PTS)</span></div></div>
+    <p class="goalnote">${t('goal', { n: ls.goal })} · 1 yulduz uchun aniqlik ${minAccFor(ls.n)}%+ · 5 yulduz: maqsad va 98%+</p>${rewardHTML(aw)}
     <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(weak)}
     <div class="acts"><button class="btn" id="m-rt">${t('retry')}</button>${nxt ? `<a class="btn ${passed ? 'pri' : ''}" id="m-nx" href="#/dars/${layoutId}/${nxt.id}">${t('next')}</a>` : ''}<a class="btn" href="#/">${t('to_lessons')}</a></div>`);
   const primary = passed && nxt ? $('#m-nx') : $('#m-rt'); if (primary) primary.classList.add('pri');
   $('#m-rt').onclick = () => $('#b-rs').click();
-  animateCard(m, stn >= 4 || aw.leveled ? 1.4 : stn >= 2 ? 0.7 : 0);
+  speak(passed ? `${stn} yulduz. ${Math.round(st.wpm)} so'z daqiqasiga, aniqlik ${Math.round(st.acc)} foiz.` : 'Qayta urinib ko\'ring.', S().voice);
+  animateCard(m, stn >= 4 || aw.leveled || perfect ? 1.4 : stn >= 2 ? 0.7 : 0);
 }
 
 /* ---------- vaqtli sinov ---------- */
-let testCfg = { dur: 60, kind: 'soz' };
+let testCfg = { dur: 60, kind: 'soz', bs: true, alt: 0 };
 function test() {
   const lay = S().layout;
-  const opt = (arr, cur, key) => arr.map(([v, lab]) => `<button class="chip ${v === cur ? 'on' : ''}" data-${key}="${v}">${lab}</button>`).join('');
+  const opt = (arr, cur, key) => arr.map(([v, lab]) => `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" data-${key}="${v}">${lab}</button>`).join('');
   app.innerHTML = `<section class="panel"><h1>${t('test_t')}</h1><p>${t('test_s')}</p>
-    <div class="fld"><label>${t('dur')}</label><div class="chips">${opt([[30, t('sec_n', { n: 30 })], [60, t('sec_n', { n: 60 })], [120, t('sec_n', { n: 120 })]], testCfg.dur, 'd')}</div></div>
+    <div class="fld"><label>${t('dur')}</label><div class="chips">${opt([[30, t('sec_n', { n: 30 })], [60, t('sec_n', { n: 60 })], [120, '2 daqiqa'], [180, '3 daqiqa'], [300, '5 daqiqa']], testCfg.dur, 'd')}</div></div>
     <div class="fld"><label>${t('kind')}</label><div class="chips">${opt([['soz', t('k_soz')], ['maqol', t('k_maqol')], ['gap', t('k_gap')], ['hikoya', t('k_hikoya')]], testCfg.kind, 'k')}</div></div>
+    <div class="fld"><label>Backspace (tuzatish)</label><div class="chips">${opt([[1, 'Ruxsat'], [0, "O'chirilgan (qiyin)"]], testCfg.bs ? 1 : 0, 'b')}</div></div>
+    <div class="fld"><label>Matn varianti</label><div class="chips">${opt([[0, 'A'], [1, 'B'], [2, 'C'], [3, 'Har safar yangi']], testCfg.alt, 'v')}</div></div>
     <div class="fld"><label>${t('layout_t')}</label><div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div></div>
+    <p class="muted">Sertifikat: kamida 60 soniya, 95% aniqlik va 20 WPM.</p>
     <button class="btn pri" id="go">${t('start')}</button></section>`;
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { testCfg.dur = +b.dataset.d; test(); });
   app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { testCfg.kind = b.dataset.k; test(); });
+  app.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { testCfg.bs = b.dataset.b === '1'; test(); });
+  app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { testCfg.alt = +b.dataset.v; test(); });
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); test(); });
-  $('#go').onclick = () => runFree(lay, testText(lay, testCfg.kind, Date.now() % 100000), testCfg.dur, 'sinov', `${t('test_t')} · ${testCfg.dur}s`, '#/sinov');
+  $('#go').onclick = () => runFree(lay, testText(lay, testCfg.kind, testCfg.alt === 3 ? Date.now() % 100000 : 7000 + testCfg.alt), testCfg.dur, 'sinov', `${t('test_t')} · ${testCfg.dur >= 120 ? testCfg.dur / 60 + ' daq' : testCfg.dur + 's'}`, '#/sinov', { cert: testCfg.dur >= 60 });
 }
-function runFree(layoutId, text, limit, mode, title, back) {
+/* opts: cert (sertifikat berilishi mumkin), onDone (maxsus tugatish: joylashtirish testi) */
+function runFree(layoutId, text, limit, mode, title, back, opts = {}) {
   const { kbd, hands } = shell(layoutId, { back, title, sub: '' });
+  const T = { t0: performance.now(), typ: 0 };
+  cleanup = () => { if (T.f) return; T.f = 1; let part = 0; if (run && !run.sess.done && run.sess.total > 0) { part = run.sess.elapsed(); Store.addPartial(part); } Store.addTime(PG.dayKey(), part + T.typ, 0, Math.min(3600, (performance.now() - T.t0) / 1000)); Store.save(); };
+  const bsAllowed = mode === 'sinov' ? testCfg.bs : true;
   const go = () => {
     if (run) run.destroy(); $('#pg').style.width = '0%'; const m = $('.modal'); if (m) m.remove();
     run = new TypingRun({
-      el: $('#area'), layoutId, text, view: 'text', limit, kbd, hands, sound: S().sound, inputMode: S().input,
+      el: $('#area'), layoutId, text, view: 'text', limit, kbd, hands, sound: S().sound, inputMode: S().input, block: bsAllowed ? S().block : false, nobs: !bsAllowed, visual: !!(S().a11y || {}).deaf,
       onTick: liveUpdater(limit, text.length),
       onEnter: e => { if ($('.modal')) { e.preventDefault(); $('#m-rt').click(); } }, onEscape: () => { location.hash = back; },
       onFinish: (st, sess) => {
+        T.typ += st.sec;
+        if (opts.onDone) { Store.addKeys(layoutId, sess.errMap); Store.addPairs(layoutId, sess.pairMap); Store.save(); opts.onDone(st, sess, modal); return; }
         Store.addHistory({ layout: layoutId, mode, title, wpm: st.wpm, acc: st.acc, err: st.errors, sec: st.sec });
-        Store.addKeys(layoutId, sess.errMap); Store.save();
-        const aw = PG.award({ mode, sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: 0 });
-        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}</div>
+        Store.addKeys(layoutId, sess.errMap); Store.addPairs(layoutId, sess.pairMap); saveAttempt(layoutId, title, sess); Store.save();
+        const canCert = opts.cert && st.sec >= 55 && st.acc >= 95 && st.wpm >= 20;
+        const aw = PG.award({ mode, sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: 0, cert: canCert });
+        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm') + ' (ATS)', 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Real aniqlik', 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}<div><b>${Math.round(pts(layoutId))}</b><span>Profil (PTS)</span></div></div>
+          ${canCert ? `<div class="newr certb"><b>Sertifikat ochildi: ${certLevel(st.wpm)}</b><button class="btn pri" id="m-ct">Sertifikatni olish</button></div>` : ''}
           ${rewardHTML(aw)}<h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(analyze(sess, layoutId))}<div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
         $('#m-rt').onclick = () => $('#b-rs').click();
+        if (canCert) $('#m-ct').onclick = () => certDialog({ at: Date.now(), layout: layoutId, wpm: st.wpm, acc: st.acc, title: certLevel(st.wpm), name: S().name || '' }, true);
+        animateCard(m2, canCert ? 1.2 : 0);
       }
     });
   };
@@ -267,12 +350,12 @@ function runFree(layoutId, text, limit, mode, title, back) {
 }
 
 /* ---------- so'z yomg'iri ---------- */
-function rain() {
-  const lay = S().layout, g = PG.state(), gm = S().game === 'plane' ? 'plane' : 'rain', gt = t(gm === 'plane' ? 'pl_title' : 'g_title');
+function rain(ctx) {
+  const lay = ctx ? ctx.layoutId : S().layout, g = PG.state(), gm = ctx ? ctx.ls.game : (S().game === 'plane' ? 'plane' : 'rain'), gt = t(gm === 'plane' ? 'pl_title' : 'g_title');
   app.innerHTML = `<section class="panel wide rainp"><div class="ltop"><a class="back" href="#/">← ${t('back')}</a><div class="ltitle">${gt}</div><div class="ltools"></div></div>
     <div class="rhud"><div><span>${t('g_score')}</span><b id="rs">0</b></div><div><span>${t('g_lives')}</span><b id="rl" class="hearts">♥♥♥</b></div><div><span>${t('g_best')}</span><b>${g.hi}</b></div></div>
-    <div class="rwrap" id="rw"><div class="rstart">${mascot('wow', 120, 'float')}<div class="gpick">${['rain', 'plane'].map(k => `<button class="gp ${gm === k ? 'on' : ''}" data-gm="${k}"><b>${t('gm_' + k)}</b><span>${t('gm_' + k + '_d')}</span></button>`).join('')}</div><p>${t(gm === 'plane' ? 'pl_s' : 'g_s')}</p><div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div><button class="btn pri big" id="rgo">${t('g_start')}</button></div></div></section>`;
-  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); rain(); });
+    <div class="rwrap" id="rw"><div class="rstart">${mascot('wow', 120, 'float')}<div class="gpick" ${ctx ? 'hidden' : ''}>${['rain', 'plane'].map(k => `<button class="gp ${gm === k ? 'on' : ''}" data-gm="${k}"><b>${t('gm_' + k)}</b><span>${t('gm_' + k + '_d')}</span></button>`).join('')}</div><p>${t(gm === 'plane' ? 'pl_s' : 'g_s')}</p><div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div><button class="btn pri big" id="rgo">${t('g_start')}</button></div></div></section>`;
+  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); rain(ctx); });
   app.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { Store.setting('game', b.dataset.gm); rain(); });
   const go = () => {
     $('#rw').innerHTML = ''; $('#rs').textContent = '0'; $('#rl').textContent = '♥♥♥';
@@ -280,12 +363,13 @@ function rain() {
       onHud: ({ score, lives }) => { $('#rs').textContent = score; $('#rl').textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(3 - Math.max(0, lives)); },
       onEnd: r => {
         const prev = PG.state().hi;
+        let stn = 0, nxt = null; if (ctx) { const nd = ctx.ls.need; stn = r.score >= nd * 2 ? 5 : r.score >= nd * 1.5 ? 4 : r.score >= nd ? 3 : r.score >= nd * 0.6 ? 1 : 0; const cc = buildCourse(lay); nxt = cc.lessons[ctx.ls.n]; if (stn) Store.lessonResult(lay, ctx.ls, { stars: stn, wpm: r.wpm, acc: r.acc, errors: r.miss, sec: r.sec }); }
         const aw = PG.award({ mode: 'oyin', sec: r.sec, typed: r.typed, wpm: r.wpm, acc: r.acc, stars: 0, score: r.score });
         Store.addHistory({ layout: lay, mode: 'oyin', title: gt, wpm: r.wpm, acc: r.acc, err: r.miss, sec: r.sec }); Store.save();
         const rec = r.score > prev && r.score > 0;
         const o = document.createElement('div'); o.className = 'rover';
         o.innerHTML = `${mascot(r.score >= 10 ? 'happy' : 'sad', 100, 'float')}<h2>${rec ? t('g_new_hi') : t('g_over')}</h2><div class="res"><div><b>${r.score}</b><span>${t('g_score')}</span></div><div><b>${fmt(r.wpm)}</b><span>${t('wpm')}</span></div><div><b>${fmt(r.acc)}%</b><span>${t('acc')}</span></div></div>${rewardHTML(aw)}
-          <div class="acts"><button class="btn pri" id="rag">${t('g_again')}</button><a class="btn" href="#/">${t('back')}</a></div>`;
+          ${ctx ? `<div class="stars big">${stars(stn)}</div><p class="muted">Maqsad: ${ctx.ls.need} ball</p>` : ''}<div class="acts"><button class="btn pri" id="rag">${t('g_again')}</button>${nxt && stn ? `<a class="btn pri" href="#/dars/${lay}/${nxt.id}">${t('next')}</a>` : ''}<a class="btn" href="#/">${t('back')}</a></div>`;
         $('#rw').appendChild(o); animateCard(o, rec ? 1.2 : 0); $('#rag').onclick = go;
       } });
   };
@@ -315,20 +399,78 @@ function free() {
 
 /* ---------- natijalar ---------- */
 function stats() {
-  const lay = S().layout, h = Store.data.history.filter(x => x.layout === lay);
-  const last10 = h.slice(-10), avg = last10.length ? last10.reduce((a, x) => a + x.wpm, 0) / last10.length : 0;
-  const best = h.reduce((a, x) => Math.max(a, x.wpm), 0), secs = h.reduce((a, x) => a + x.sec, 0);
-  const keys = Object.entries(Store.data.keys[lay] || {}).filter(([, r]) => r.n >= 5 && r.e > 0).sort((a, b) => b[1].e / b[1].n - a[1].e / a[1].n).slice(0, 8);
-  const pts = h.slice(-30).map(x => x.wpm), mx = Math.max(10, ...pts);
-  const spark = pts.length > 1 ? `<svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none"><polyline points="${pts.map((v, i) => `${(i / (pts.length - 1) * 296 + 2).toFixed(1)},${(66 - v / mx * 60).toFixed(1)}`).join(' ')}"/></svg>` : '';
+  const lay = S().layout;
+  const badgesHTML = `<h4>${t('badges')}</h4><div class="badges">${PG.BADGES.map(b => `<div class="bdg ${PG.state().badges[b.id] ? '' : 'off'}"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>`;
   app.innerHTML = `<section class="panel wide"><h1>${t('stats_t')}</h1>
     <div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div>
-    <div class="res big"><div><b>${fmt(best)}</b><span>${t('best')} WPM</span></div><div><b>${fmt(avg)}</b><span>${t('avg')}</span></div><div><b>${h.length}</b><span>${t('sessions')}</span></div><div><b>${mmss(secs)}</b><span>${t('total_time')}</span></div></div>
-    ${spark}
-    ${keys.length ? `<h4>${t('weak_all')}</h4><div class="wk">${keys.map(([ch, r]) => `<div><kbd>${ch === ' ' ? '␣' : esc(ch)}</kbd><span>${Math.round(r.e / r.n * 100)}%</span></div>`).join('')}</div>` : ''}
-    <h4>${t('badges')}</h4><div class="badges">${PG.BADGES.map(b => `<div class="bdg ${PG.state().badges[b.id] ? '' : 'off'}"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>
-    <h4>${t('hist')}</h4>${h.length ? `<div class="hist">${h.slice(-40).reverse().map(x => `<div><span>${new Date(x.at).toLocaleDateString()}</span><span class="ht">${esc(x.title)}</span><b>${fmt(x.wpm)} WPM</b><span>${fmt(x.acc)}%</span><span class="stars sm">${x.mode === 'dars' ? stars(x.stars) : ''}</span></div>`).join('')}</div>` : `<p class="muted">${t('no_hist')}</p>`}</section>`;
+    ${statsHTML(lay, { stars, badgesHTML })}</section>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); stats(); });
+  wireStats(app, lay, at => {
+    const h = Store.data.history.find(x => x.at === at), a = (Store.data.attempts || []).find(x => x.ref === at); if (!a) return;
+    const o = document.createElement('div'); o.className = 'modal in'; o.innerHTML = `<div class="card-res"><h3>${esc(a.title)}</h3>${playbackHTML(a)}</div>`; document.body.appendChild(o);
+    const stop = runPlayback(o, a); o.querySelector('#pbx').onclick = () => { stop(); o.remove(); };
+  }, at => { const c = (Store.data.certs || []).find(x => x.at === at); if (c) certDialog(c, false); });
+}
+
+/* ---------- sertifikat oynasi ---------- */
+function certDialog(c, fresh) {
+  const o = document.createElement('div'); o.className = 'modal in';
+  const render = () => { o.innerHTML = `<div class="card-res certc"><div class="certv">${certSVG(c)}</div>
+    <div class="fld"><label>Ismingiz (sertifikatda ko'rinadi)</label><input id="cn" value="${esc(c.name || S().name || '')}" maxlength="40" placeholder="Ism Familiya"></div>
+    <div class="acts"><button class="btn pri" id="cd">PNG yuklab olish</button><button class="btn" id="cp">Chop etish</button><button class="btn" id="cx">Yopish</button></div></div>`;
+    o.querySelector('#cn').oninput = e => { c.name = e.target.value; Store.setting('name', c.name); o.querySelector('.certv').innerHTML = certSVG(c); };
+    o.querySelector('#cd').onclick = () => { saveCert(); downloadCert(c); };
+    o.querySelector('#cp').onclick = () => { saveCert(); const w = window.open('', '_blank'); if (w) { w.document.write(`<title>Sertifikat</title><body style="margin:0">${certSVG(c).replace('width="1000" height="700"', 'style="width:100%"')}</body>`); w.document.close(); setTimeout(() => w.print(), 400); } };
+    o.querySelector('#cx').onclick = () => { saveCert(); o.remove(); };
+  };
+  const saveCert = () => { const L = Store.data.certs = Store.data.certs || []; if (!L.find(x => x.at === c.at)) L.push(c); Store.save(); };
+  document.body.appendChild(o); render();
+}
+
+/* ---------- Mundarija (Outline) ---------- */
+function outline() {
+  const lay = S().layout, { c, done } = courseState(lay);
+  const o = document.createElement('div'); o.className = 'modal in';
+  o.innerHTML = `<div class="card-res outl"><div class="oh"><h3>Mundarija</h3><button class="btn" id="ox">✕</button></div>
+    <ol>${c.stages.map((sg, i) => { const n = sg.lessons.length, d = sg.lessons.filter(l => passedL(lay, l) || l.n - 1 <= placedOf(lay)).length, goals = sg.lessons.map(l => l.goal).filter(Boolean), g = goals.length ? Math.max(...goals) : 0;
+      return `<li><button data-st="${sg.id}"><b>${i + 1}</b><div><strong>${esc(sg.title)}</strong><span>${esc(sg.desc)}</span></div><em>${d}/${n}${g ? ` · maqsad ${g} WPM` : ''}</em></button></li>`; }).join('')}</ol></div>`;
+  document.body.appendChild(o);
+  o.querySelector('#ox').onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
+  o.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { o.remove(); const el = app.querySelectorAll('details.stage')[c.stages.findIndex(x => x.id === b.dataset.st)]; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+}
+
+/* ---------- joylashtirish testi ---------- */
+function placement() {
+  const lay = S().layout, c = buildCourse(lay);
+  app.innerHTML = `<section class="panel"><h1>Joylashtirish testi</h1><p>Qayerdan boshlashni aniqlash uchun 3 ta qisqa mashq. Ko'nikmangizga mos darslar ochiladi (ular uchun yulduz berilmaydi).</p>
+    <div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div>
+    <div class="acts"><button class="btn pri" id="go">Boshlash</button><a class="btn" href="#/">← Orqaga</a></div></section>`;
+  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); placement(); });
+  const homeCh = c.byId.h1c ? '' : '';
+  const steps = [
+    { title: '1/3 · Bosh qator', text: c.byId.hr1.text.slice(0, 120) },
+    { title: '2/3 · Oddiy so\'zlar', text: c.byId.w2.text.slice(0, 150) },
+    { title: '3/3 · Gaplar va katta harflar', text: c.byId.m21 ? c.byId.m21.text.slice(0, 170) : c.byId.w4.text.slice(0, 170) }
+  ];
+  const res = [];
+  const stepRun = i => runFree(lay, steps[i].text, 0, 'joy', 'Joylashtirish · ' + steps[i].title, '#/joylashtirish', { onDone: (st, sess, modal) => {
+    res.push(st);
+    if (i < 2) { const m = modal(`<h2>${steps[i].title} tugadi</h2><div class="res">${metric(st.wpm, 'WPM', 1)}${metric(st.acc, 'Aniqlik', 1, '%')}</div><div class="acts"><button class="btn pri" id="m-rt">Keyingisi</button></div>`); $('#m-rt').onclick = () => { m.remove(); stepRun(i + 1); }; $('.modal .pri').focus(); return; }
+    const w = res.reduce((a, x) => a + x.wpm, 0) / 3, a = res.reduce((x, y) => x + y.acc, 0) / 3;
+    const at = (id) => c.byId[id] ? c.byId[id].n - 1 : 0;
+    let idx = a < 85 ? -1 : w < 10 ? at('hr2') : w < 18 ? at('tr2') : w < 25 ? at('pr2') : w < 32 ? at('w5') : w < 40 ? at('s5') : w < 50 ? at('m1' + 1) + 4 : c.lessons.length - 12;
+    idx = Math.max(-1, Math.min(idx, c.lessons.length - 9));
+    Store.place(lay, idx);
+    const m = modal(`<div class="rh">${mascot('happy', 96, 'float')}<div><h2>Natija</h2><p class="verdict ok">${idx < 0 ? 'Boshidan boshlaymiz' : `${idx + 1}-darsgacha ochildi`}</p></div></div><div class="res">${metric(w, 'WPM', 1)}${metric(a, 'Aniqlik', 1, '%')}</div><p class="muted">Ochilgan darslar uchun yulduz berilmaydi. Istasangiz ularni o'zingiz ham o'ynashingiz mumkin.</p><div class="acts"><a class="btn pri" href="#/">Darslarga o'tish</a></div>`);
+    $('.modal .pri').classList.add('pri');
+  } });
+  $('#go').onclick = () => stepRun(0);
+}
+
+/* ---------- qulaylik sahifasi ---------- */
+function accessibility() {
+  app.innerHTML = `<section class="panel"><h1>Qulaylik</h1><p class="muted">Rejimlar sozlamalarni o'zingizga moslab qo'yadi (WCAG ko'rsatmalariga amal qilingan). Istalgan vaqt o'chirish mumkin.</p>${a11yHTML(S())}</section>`;
+  app.querySelectorAll('[data-a11]').forEach(b => b.onclick = () => { applyA11y(b.dataset.a11); applySettings(); accessibility(); });
 }
 
 /* ---------- sozlamalar ---------- */
@@ -342,19 +484,25 @@ function settings() {
     <div class="row"><label>${t('s_lang')}</label>${sel('lang', LANGS.map(([v, l]) => [v, l]))}</div>
     <div class="row"><label>${t('s_theme')}</label>${sel('theme', [['dark', t('dark')], ['light', t('light')], ['auto', t('auto')]])}</div>
     <h4>${t('look_t')}</h4>${lookHTML()}
-    <div class="row"><label>${t('s_size')}</label>${sel('size', [['s', 'S'], ['m', 'M'], ['l', 'L']])}</div>
+    <div class="row"><label>Klaviatura uslubi</label><div class="ksl">${KSTYLES.map(([k, n]) => `<button class="ks ${S().kstyle === k ? 'on' : ''}" data-ks="${k}" data-kstyle="${k}"><span class="kb mini"><i></i><i></i><i></i><i></i></span><b>${n}</b></button>`).join('')}</div></div>
+    <div class="row"><label>Qo'l yo'riqnomasi</label>${sel('hmode', [['both', "Ikki qo'l"], ['left', "Chap qo'l"], ['right', "O'ng qo'l"]])}</div>
+    <div class="row"><label>Ismingiz (sertifikat uchun)</label><input id="nm" value="${esc(S().name || '')}" maxlength="40" placeholder="Ism Familiya"></div>
+    <div class="row"><label>${t('s_size')}</label>${sel('size', [['s', 'Kichik'], ['m', 'Oddiy'], ['l', 'Katta'], ['xl', 'Juda katta'], ['xxl', 'Qulay (XXL)']])}</div>
     <div class="row"><label>${t('s_input')}</label>${sel('input', [['physical', t('in_phys')], ['char', t('in_char')]])}</div>
     <p class="muted">${t('input_note')}</p>
     <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
     ${installBtn ? `<div class="row"><label>${t('install')}</label><button class="btn pri" id="inst">${t('install')}</button></div>` : ''}
-    ${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
+    ${sw('block', "Xatoda to'xtash (block on error)")}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
     <h4>${t('s_acc')}</h4><div id="acc"></div>
+    <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div>
     <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
     <textarea id="io" rows="3" placeholder="${t('imp_ph')}" hidden></textarea></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
   });
   account(); lookWire();
+  app.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { Store.setting('kstyle', b.dataset.ks); applySettings(); settings(); });
+  if ($('#nm')) $('#nm').onchange = e => Store.setting('name', e.target.value.trim());
   if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
   $('#ex').onclick = () => { const io = $('#io'); io.hidden = false; io.value = Store.exportJSON(); io.select(); try { navigator.clipboard.writeText(io.value); } catch (e) { /* */ } };
   $('#im').onclick = () => { const io = $('#io'); if (io.hidden || !io.value.trim()) { io.hidden = false; io.value = ''; io.focus(); return; } try { Store.importJSON(io.value); applySettings(); settings(); } catch (e) { alert('Format xato'); } };
@@ -461,11 +609,13 @@ function route() {
   document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
-  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
+  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
   else home();
 }
 applySettings();
 Cloud.init();
 window.addEventListener('hashchange', route);
+{ const fb = document.createElement('button'); fb.id = 'fbtn'; fb.title = 'Fikr-mulohaza'; fb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>'; document.body.appendChild(fb);
+  fb.onclick = () => { const o = document.createElement('div'); o.className = 'modal in'; o.innerHTML = `<div class="card-res">${feedbackHTML()}</div>`; document.body.appendChild(o); wireFeedback(o).onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); }; }; }
 route();
 onboard();

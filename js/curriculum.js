@@ -103,6 +103,27 @@ export function buildCourse(layoutId) {
     const rowChars = groups.flat().map(c => baseChar(L, c));
     mk(st, `${sid}r1`, `${title}: takrorlash`, 'words', 'text', makeWords(L, known, rowChars, 110, rng(`${layoutId}${sid}r1`)), goalBase + 3);
     mk(st, `${sid}r2`, `${title}: sinov`, 'words', 'text', makeWords(L, known, rowChars, 150, rng(`${layoutId}${sid}r2`)), goalBase + 5, { test: true });
+    mk(st, `${sid}d`, 'Dinamik mashq', 'dynamic', 'text', makeWords(L, known, rowChars, 110, rng(`${layoutId}${sid}dd`)), goalBase + 4, { dynamic: true, hint: "Bu mashq zaif tugma va juftliklaringizdan avtomatik tuziladi." });
+    if (sid === 'h') mk(st, 'hg', "O'yin: so'z yomg'iri", 'game', 'game', '', 0, { game: 'rain', need: 6 });
+    if (sid === 'p') mk(st, 'pg', "O'yin: samolyot", 'game', 'game', '', 0, { game: 'plane', need: 8 });
+    stages.push(st);
+  }
+
+  /* Ko'rsatma-darslar (video o'rnida: rasmli qadamlar va subtitr matni) */
+  {
+    const st = { id: 'g', title: 'Tayyorgarlik', desc: "Yozishni to'g'ri boshlash: o'tirish, qo'l va barmoq joylashuvi.", lessons: [] };
+    mk(st, 'g1', "To'g'ri o'tirish", 'guide', 'guide', '', 0, { steps: [
+      { art: 'posture', t: 'Orqa tik, oyoq polda', d: "Orqangizni stulga tiralib tik o'tiring, oyoqlar polda tursin. Tirsaklar taxminan 90 daraja bukilsin." },
+      { art: 'screen', t: 'Ekran ko\'z oldida', d: "Ekranning yuqori qirrasi ko'z balandligida bo'lsin, masofa qo'l uzunligicha. Bo'yin oldinga cho'zilmasin." },
+      { art: 'wrist', t: "Bilaklar erkin", d: "Bilaklar stolga tiralib qolmasin va juda egilmasin. Barmoqlar klaviaturaga yengil tegib tursin." } ] });
+    mk(st, 'g2', 'Barmoqlar joyi', 'guide', 'guide', '', 0, { steps: [
+      { art: 'home', t: 'Bosh qator', d: "Chap qo'l barmoqlari A S D F, o'ng qo'l barmoqlari J K L ; tugmalarida turadi." },
+      { art: 'bumps', t: "F va J bo'rtiqchalari", d: "F va J tugmalarida kichik bo'rtiqcha bor. Ko'rsatkich barmoqlar shuni sezib, qo'lni ko'rmasdan topadi." },
+      { art: 'thumb', t: 'Bosh barmoq', d: "Ikkala bosh barmoq probelni bosadi. Qolgan barmoqlar har bosishdan keyin bosh qatorga qaytadi." } ] });
+    mk(st, 'g3', "Ko'rmay yozish va dam", 'guide', 'guide', '', 0, { steps: [
+      { art: 'eyes', t: 'Ekranga qarang', d: "Klaviaturaga emas, ekrandagi matnga qarang. Avvaliga sekin bo'lishi tabiiy, tezlik keyin o'zi keladi." },
+      { art: 'accuracy', t: 'Avval aniqlik', d: "Tezlik emas, aniqlik muhim. Xatosiz yozsangiz, tezlik asta-sekin oshadi." },
+      { art: 'rest', t: 'Har 20 daqiqada dam', d: "Ko'zni uzoqqa tikib, qo'l va yelkani yozib oling. Bu charchoq va og'riqning oldini oladi." } ] });
     stages.push(st);
   }
 
@@ -115,6 +136,17 @@ export function buildCourse(layoutId) {
     const st = { id: 'w', title: "So'zlar", desc: "Barcha harflar bilan oddiy o'zbekcha so'zlar.", lessons: [] };
     const letters = known.filter(isLetter);
     for (let i = 0; i < 5; i++) mk(st, `w${i + 1}`, `So'zlar ${i + 1}`, 'words', 'text', makeWords(L, known, [], 120 + i * 20, rng(`${layoutId}w${i}`)), 15 + i * 2);
+    stages.push(st);
+  }
+
+  // Langar (anchoring): bir qo'l ko'rsatkichi bosh qatorda qoladi, ikkinchi qo'l yozadi
+  {
+    const st = { id: 'a', title: 'Langar mashqi', desc: "Bir qo'lning ko'rsatkich barmog'i F yoki J da tinch turadi, ikkinchi qo'l yozadi. Qo'l joyini yo'qotmaslikni o'rgatadi.", lessons: [] };
+    const side = h => [...new Set(Object.keys(L.map).filter(c => fingerOf(c)[0] === h && /^(Key|Semicolon|Comma|Period|Quote)/.test(c)).map(c => L.map[c][0]).filter(x => isLetter(x)))];
+    const R = side('r'), Lf = side('l');
+    mk(st, 'a1', "Langar: chap ko'rsatkich F da", 'words', 'text', makeWords(L, R, R, 80, rng(layoutId + 'a1')), 12, { anchor: 'li', hint: "Chap ko'rsatkich barmog'ingizni F da ushlab turing, o'ng qo'l yozadi." });
+    mk(st, 'a2', "Langar: o'ng ko'rsatkich J da", 'words', 'text', makeWords(L, Lf, Lf, 80, rng(layoutId + 'a2')), 12, { anchor: 'ri', hint: "O'ng ko'rsatkich barmog'ingizni J da ushlab turing, chap qo'l yozadi." });
+    mk(st, 'a3', 'Langar: ikkala tomon', 'words', 'text', makeWords(L, R, R, 60, rng(layoutId + 'a3')) + ' ' + makeWords(L, Lf, Lf, 60, rng(layoutId + 'a4')), 14, { anchor: 'li' });
     stages.push(st);
   }
 
@@ -155,6 +187,49 @@ export function buildCourse(layoutId) {
     stages.push(st);
   }
 
+  // Adashtiriladigan so'zlar (imlosi yaqin so'zlar guruhi)
+  {
+    const st = { id: 'x', title: "Adashtiriladigan so'zlar", desc: "Yozilishi o'xshash so'zlar: o', g', sh, ch harflariga e'tibor bering.", lessons: [] };
+    const G = [["ot", "o't", "oq", "o'q", "ol", "o'l"], ["bor", "bo'r", "boy", "bo'y", "bol", "bo'l"], ["qul", "qo'l", "qo'y", "quy", "qon", "qor"], ["top", "to'p", "tor", "to'r", "toy", "to'y"], ["kul", "ko'l", "ko'z", "ko'r", "ko'k", "kun"], ["shahar", "sahar", "choy", "soy", "chin", "sin"], ["ong", "o'ng", "ang", "dono", "dona", "do'st"], ["sirka", "shirka", "sho'r", "so'z", "sho'x", "sox"]];
+    G.forEach((g, i) => {
+      const r = rng(layoutId + 'x' + i), ws = g.map(w => sanitize(L, convert(w, L.script))).filter(w => w && [...w].every(c => L.char[c])), out = [];
+      for (let k = 0; k < 4; k++) out.push(...ws.slice().sort(() => r() - 0.5));
+      mk(st, 'x' + (i + 1), 'Adashtirilmang ' + (i + 1), 'words', 'text', out.join(' '), 16 + i);
+    });
+    stages.push(st);
+  }
+
+  // Qo'shimchalar va tez-tez uchraydigan juftliklar
+  {
+    const st = { id: 'q', title: "Qo'shimchalar va juftliklar", desc: "O'zbek tilida tez-tez uchraydigan qo'shimchalar: lar, dan, ning, lik, siz...", lessons: [] };
+    const base = pool(L).filter(w => w.length >= 3 && w.length <= 6);
+    const SUF = [['lar', 'dan'], ['ning', 'ni'], ['lik', 'siz'], ['chi', 'roq'], ['imiz', 'ingiz'], ['gan', 'moq']];
+    SUF.forEach((pair, i) => {
+      const suf = pair.map(x => sanitize(L, convert(x, L.script))), r = rng(layoutId + 'q' + i), o = [];
+      for (let k = 0; k < 16; k++) { const w = pick(r, base), sx = pick(r, suf); if (!w.endsWith(sx)) o.push(w + sx); }
+      mk(st, 'q' + (i + 1), 'Qo\'shimcha: ' + suf.join(', '), 'words', 'text', o.join(' '), 18 + i * 2);
+    });
+    const DI = ['sh', 'ch', 'ng', "o'", "g'"].map(x => sanitize(L, convert(x, L.script)));
+    const rd = rng(layoutId + 'qd'), wd = pool(L).filter(w => DI.some(d => d && w.includes(d))), o2 = [];
+    for (let k = 0; k < 18 && wd.length; k++) o2.push(pick(rd, wd));
+    if (o2.length) mk(st, 'q7', "Sh, ch, ng, o', g' juftliklari", 'words', 'text', o2.join(' '), 22);
+    stages.push(st);
+  }
+
+  // Belgilar: Shift + raqamlar va tinish
+  {
+    const st = { id: 'y', title: 'Belgilar', desc: "Shift bilan yoziladigan belgilar va tinish belgilari.", lessons: [] };
+    const sym = codes => codes.map(c => L.map[c] && L.map[c][1]).filter(x => x && x.trim() && !isLetter(x));
+    [['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], ['Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], ['Minus', 'Equal', 'Comma', 'Period', 'Slash', 'Semicolon']].forEach((codes, i) => {
+      const chars = [...new Set(sym(codes))].filter(c => L.char[c] && L.char[c].shift); if (chars.length < 2) return;
+      mk(st, 'y' + (i + 1) + 'a', 'Belgilar ' + chars.join(' '), 'drill', 'cards', drill(chars, chars, 40, rng(layoutId + 'ya' + i), false), 8);
+      mk(st, 'y' + (i + 1) + 'b', 'Takror: ' + chars.join(' '), 'drill', 'cards', drill([...chars, ...'abc'].filter(c => L.char[c]), chars, 50, rng(layoutId + 'yb' + i), true), 9);
+    });
+    const rr = rng(layoutId + 'yr'), real = pool(L).filter(w => w.length > 2);
+    mk(st, 'y9', 'Belgilar bilan gaplar', 'words', 'text', Array.from({ length: 6 }, () => sanitize(L, '"' + cap(pick(rr, real)) + ' ' + pick(rr, real) + '" - ' + pick(rr, real) + ' (' + pick(rr, real) + ').')).join(' '), 16);
+    stages.push(st);
+  }
+
   // Matnlar
   {
     const st = { id: 'm', title: 'Matnlar', desc: "Maqollar, gaplar va qisqa hikoyalar: haqiqiy matn bilan mashq.", lessons: [] };
@@ -162,6 +237,17 @@ export function buildCourse(layoutId) {
     chunk(MAQOLLAR, 3).forEach((a, i) => mk(st, `m1${i + 1}`, `Maqollar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 18 + i));
     chunk(GAPLAR, 5).forEach((a, i) => mk(st, `m2${i + 1}`, `Gaplar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 20 + i * 2));
     HIKOYALAR.forEach((h, i) => mk(st, `m3${i + 1}`, `Hikoya ${i + 1}`, 'text', 'text', sanitize(L, convert(h, L.script)), 24 + i * 2));
+    stages.push(st);
+  }
+
+  // Tezlik darajalari
+  {
+    const st = { id: 'v', title: 'Tezlik darajalari', desc: "Uzun matnlar: tezlik maqsadi bosqichma-bosqich 20 dan 60 so'z/daqiqagacha oshadi.", lessons: [] };
+    [20, 25, 30, 35, 40, 45, 50, 60].forEach((g, i) => {
+      const text = testText(layoutId, ['hikoya', 'maqol', 'gap'][i % 3], 300 + i), len = Math.max(260, Math.round(g * 5.5));
+      let cut = text.slice(0, len); const sp = cut.lastIndexOf(' '); if (sp > len * 0.6) cut = cut.slice(0, sp);
+      mk(st, 'v' + (i + 1), g + " so'z/daqiqa", 'text', 'text', cut.trim(), g, { speed: true });
+    });
     stages.push(st);
   }
 
@@ -181,3 +267,21 @@ export function testText(layoutId, kind, seed) {
 }
 function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export { sanitize };
+
+/* Dinamik dars matni: zaif tugma va juftliklardan. stats = {keys, pairs} (Store.data bo'yicha) */
+export function dynamicText(layoutId, stats, salt = 0) {
+  const L = LAYOUTS[layoutId], r = rng(layoutId + 'dyn' + salt), keys = stats.keys || {}, pairs = stats.pairs || {};
+  const avg = o => { const v = Object.values(o).filter(x => x.c >= 3); return v.length ? v.reduce((a, x) => a + x.ms / x.c, 0) / v.length : 250; };
+  const ak = avg(keys), ap = avg(pairs);
+  const sc = (x, a) => (x.e / Math.max(1, x.n)) * 4 + (x.c >= 2 ? (x.ms / x.c) / a : 1) - 1;
+  const wkc = Object.entries(keys).filter(([c, x]) => x.n >= 3 && isLetter(c) && L.char[c]).sort((a, b) => sc(b[1], ak) - sc(a[1], ak)).slice(0, 4).map(x => x[0]);
+  const wkp = Object.entries(pairs).filter(([p, x]) => x.n >= 2 && [...p].every(c => isLetter(c) && L.char[c])).sort((a, b) => sc(b[1], ap) - sc(a[1], ap)).slice(0, 4).map(x => x[0]);
+  const P = pool(L), lines = [];
+  const items = [...wkp, ...wkc];
+  if (!items.length) return null;
+  for (const it of items) {
+    const ws = P.filter(w => w.includes(it)), pick4 = []; for (let i = 0; i < 4 && ws.length; i++) pick4.push(pick(r, ws));
+    lines.push([it, it, it].join(' ') + (pick4.length ? ' ' + pick4.join(' ') : ' ' + [...Array(3)].map(() => it + pick(r, [...wkc, ...it]) + it).join(' ')));
+  }
+  return lines.join(' ').replace(/\s+/g, ' ').trim();
+}

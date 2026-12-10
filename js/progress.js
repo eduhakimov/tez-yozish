@@ -20,6 +20,8 @@ export const BADGES = [
   { id: 'st7', ic: '🏆', ok: c => c.gm.streak >= 7 },
   { id: 'l10', ic: '🧩', ok: c => c.lessons >= 10 },
   { id: 'l50', ic: '👑', ok: c => c.lessons >= 50 },
+  { id: 'perfect', ic: '💎', ok: c => !!c.r.perfect },
+  { id: 'cert', ic: '📜', ok: c => !!c.r.cert },
   { id: 'game', ic: '☔', ok: c => c.r.mode === 'oyin' && c.r.score >= 20 }
 ];
 

@@ -43,6 +43,26 @@ export function renderHands(el) {
   const all = [...el.querySelectorAll('.fg')];
   return {
     set(fingers) { all.forEach(n => n.classList.toggle('on', fingers.includes(n.dataset.f))); },
-    clear() { all.forEach(n => n.classList.remove('on')); }
+    clear() { all.forEach(n => n.classList.remove('on')); },
+    /* langar: bu barmoq bosh qatorda tinch turadi */
+    anchor(f) { all.forEach(n => n.classList.toggle('anc', !!f && n.dataset.f === f)); },
+    /* qo'l yo'riqnomasi rejimi: both | left | right */
+    mode(m) { el.classList.remove('hm-left', 'hm-right'); if (m === 'left') el.classList.add('hm-left'); else if (m === 'right') el.classList.add('hm-right'); }
   };
+}
+
+/* Keyboard Mastery: har tugma rangi tezlik/aniqlikka qarab. data: belgi -> {n,e,ms,c} */
+export function renderHeat(el, layoutId, data) {
+  renderKeyboard(el, layoutId);
+  const L = LAYOUTS[layoutId];
+  const speeds = Object.values(data).filter(x => x.c >= 3).map(x => x.ms / x.c).sort((a, b) => a - b);
+  const med = speeds.length ? speeds[Math.floor(speeds.length / 2)] : 300;
+  el.querySelectorAll('.key[data-code]').forEach(k => {
+    const m = L.map[k.dataset.code]; if (!m) return;
+    const d = data[m[0]] || (m[1] && data[m[1]]); if (!d || d.n < 3) { k.classList.add('hz'); return; }
+    const err = d.e / d.n, sp = d.c >= 2 ? (d.ms / d.c) / med : 1;
+    k.classList.add('hm'); k.style.setProperty('--hc', err > 0.08 ? '#fb7185' : sp < 0.85 ? '#34d399' : sp < 1.25 ? '#38bdf8' : '#fbbf24');
+    k.style.setProperty('--ha', String(Math.min(1, 0.35 + Math.min(0.6, err * 3 + Math.abs(1 - sp) * 0.4))));
+    k.title = (d.c ? Math.round(12000 / (d.ms / d.c)) + ' WPM · ' : '') + Math.round((1 - err) * 100) + '%';
+  });
 }

@@ -20,9 +20,9 @@ export function beep(kind, on) {
 
 export class TypingRun {
   constructor(o) {
-    Object.assign(this, { view: 'text', limit: 0, onFinish() {}, onTick() {}, onEnter() {}, onEscape() {}, sound: true, inputMode: 'physical' }, o);
+    Object.assign(this, { view: 'text', limit: 0, onFinish() {}, onTick() {}, onEnter() {}, onEscape() {}, sound: true, inputMode: 'physical', block: true, visual: false }, o);
     this.L = LAYOUTS[this.layoutId];
-    this.sess = new Session(this.text, { limit: this.limit });
+    this.sess = new Session(this.text, { limit: this.limit, block: this.block !== false, nobs: !!this.nobs });
     this.build();
   }
   build() {
@@ -66,7 +66,7 @@ export class TypingRun {
       }
       this.txt.innerHTML = h;
     } else {
-      this.chars.forEach((n, i) => { const c = i < s.pos ? 'done' : i === s.pos ? 'cur' : ''; if (n.className !== c) n.className = c; });
+      this.chars.forEach((n, i) => { const c = i < s.pos ? (!s.block && s.typedArr[i] !== this.text[i] ? 'wrong' : 'done') : i === s.pos ? 'cur' : ''; if (n.className !== c) n.className = c; });
       const cur = this.chars[Math.min(s.pos, this.chars.length - 1)];
       if (cur) { const lh = parseFloat(getComputedStyle(this.txt).lineHeight) || 40; const li = Math.round(cur.parentElement.offsetTop / lh); this.txt.scrollTop = Math.max(0, li - 1) * lh; }
     }
@@ -93,7 +93,7 @@ export class TypingRun {
     if (e.key === 'Enter') { this.onEnter(e); if (this.sess.done) return; }
     if (this.sess.done) return;
     if (e.getModifierState) this.cw.hidden = !e.getModifierState('CapsLock');
-    if (e.key === 'Backspace' || e.key === 'Tab') { if (e.key === 'Backspace') e.preventDefault(); return; }
+    if (e.key === 'Backspace' || e.key === 'Tab') { if (e.key === 'Backspace') { e.preventDefault(); if (this.sess.back()) { this.refresh(); this.tickUI(); } } return; }
     if (e.keyCode === 229 || e.key === 'Unidentified' || e.key === 'Process') return;      // mobil klaviatura: 'input' hodisasi ishlaydi
     const r = this.charFromEvent(e); if (!r) return;
     if (document.activeElement && /^(TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
@@ -103,9 +103,9 @@ export class TypingRun {
   process(ch, code) {
     const s = this.sess; if (s.done) return;
     const res = s.type(ch);
-    if (res.ok) { beep('ok', this.sound); this.kbd && this.kbd.press(code); }
+    if (res.ok) { beep('ok', this.sound); this.kbd && this.kbd.press(code); if (this.visual) this.flash('ok'); }
     else {
-      beep('err', this.sound); this.kbd && this.kbd.err(code);
+      beep('err', this.sound); this.kbd && this.kbd.err(code); if (this.visual) this.flash('bad');
       const el = this.view === 'text' ? this.chars[s.pos] : this.txt.querySelector('.card.cur');
       if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     }
@@ -113,6 +113,7 @@ export class TypingRun {
     if (s.done) this.finish();
     this.tickUI();
   }
+  flash(k) { const b = this.txt; b.classList.remove('fl-ok', 'fl-bad'); void b.offsetWidth; b.classList.add('fl-' + k); }
   tickUI() {
     const s = this.sess; s.tick();
     this.onTick(s.stats(), s);
