@@ -570,7 +570,7 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .hands .body{fill:var(--fg);opacity:.15} .hands .line{fill:var(--fg);opacity:.62}
 .hands .fg{fill:none;stroke:none;stroke-linejoin:round}
 .hands .fw.dn .fg{fill:var(--fg);fill-opacity:.14}
-.hands .dt{fill:none;stroke:var(--fg);stroke-opacity:.2;stroke-width:1;stroke-linecap:round;stroke-linejoin:round} .hands .gl{stroke:none} .hands .kn{opacity:.5}
+.hands .dt{fill:none;stroke:var(--fg);stroke-opacity:.32;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round} .hands .gl{stroke:none} .hands .kn{opacity:.5}
 .hands .fw.on .dt{stroke:var(--acc2);stroke-opacity:.75} .hands .fw.hold .dt{stroke:#0a0c14;stroke-opacity:.55} .hands .fw.anc .dt{stroke:var(--ok);stroke-opacity:.75}
 .hands .fw.on .fg{fill:url(#hg-on);fill-opacity:1;stroke:url(#hl-on);stroke-width:2.4}
 .hands .fw.hold .fg{fill:url(#hg-hold);fill-opacity:1;stroke:url(#hl-hold);stroke-width:2.4;filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
