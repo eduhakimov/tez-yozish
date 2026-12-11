@@ -567,15 +567,15 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* Qo'llar klaviatura ustida: chiziqli, shaffof; navbatdagi barmoq rangli */
 .kwrap{position:relative;padding-bottom:96px} .nohands .kwrap{padding-bottom:0} .nokb.nohands .kwrap{display:none}
 .hnd{position:absolute;inset:0;max-width:none;margin:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 70px),transparent);mask-image:linear-gradient(#000 calc(100% - 70px),transparent)} .hands{width:100%;height:100%;display:block}
-.hands .palm{fill:var(--fg);fill-opacity:.08} .hands .ol{fill:none}
-.hands .fg{fill:var(--fg);fill-opacity:.08;transition:fill .15s,fill-opacity .15s,stroke .15s}
-.hands .ol,.hands .fg{stroke:var(--fg);stroke-opacity:.46;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hands .palm{fill:var(--fg);fill-opacity:.13} .hands .ol{fill:none}
+.hands .bg{fill:var(--fg);fill-opacity:.13;stroke:none;transition:fill-opacity .15s} .hands .fg{fill:none;transition:stroke .15s}
+.hands .ol,.hands .fg{stroke:var(--fg);stroke-opacity:.62;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hands .nail{fill:none;stroke:var(--fg);stroke-opacity:.2;stroke-width:1.2}
-.hands .fw.on .fg{fill:var(--acc2);fill-opacity:.3;stroke:var(--acc2);stroke-opacity:1;stroke-width:2.4;filter:drop-shadow(0 0 6px var(--acc2))}
-.hands .fw.hold .fg{fill:var(--warn);fill-opacity:.3;stroke:var(--warn);stroke-opacity:1;stroke-width:2.4}
-.hands .fw.anc .fg{fill:var(--ok);fill-opacity:.25;stroke:var(--ok);stroke-opacity:1;stroke-width:2.2}
+.hands .fw.on .fg{fill:url(#hg-on);fill-opacity:1;stroke:var(--acc2);stroke-opacity:1;stroke-width:2.4}
+.hands .fw.hold .fg{fill:url(#hg-hold);fill-opacity:1;stroke:var(--warn);stroke-opacity:1;stroke-width:2.4}
+.hands .fw.anc .fg{fill:url(#hg-anc);fill-opacity:1;stroke:var(--ok);stroke-opacity:1;stroke-width:2.2}
 .hands .fw.on .nail,.hands .fw.hold .nail,.hands .fw.anc .nail{stroke:currentColor;stroke-opacity:.55} .hands .fw.on{color:var(--acc2)} .hands .fw.hold{color:var(--warn)} .hands .fw.anc{color:var(--ok)}
-.hands .fw.dn .fg{fill-opacity:.24}
+.hands .fw.dn .bg{fill-opacity:.2} .hands .fw.on.dn .fg{stroke-width:3.2}
 .hnd.hm-left .hd[data-h=r],.hnd.hm-right .hd[data-h=l]{opacity:.14}
 @media(max-width:700px){.kwrap{display:contents}}
 /* Klaviatura uslublarida ham navbatdagi va ushlab turiladigan tugma rangi ko'rinsin */
