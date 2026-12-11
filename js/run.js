@@ -36,8 +36,12 @@ export class TypingRun {
       this.text.split(/(?<= )/).forEach((w, wi, arr) => { h += '<span class="w">' + [...w].map(c => `<i>${c === ' ' ? '&nbsp;' : this.esc(c)}</i>`).join('') + '</span>'; });
       this.txt.innerHTML = h; this.chars = [...this.txt.querySelectorAll('i')];
     }
-    this.onKey = e => this.key(e);
+    this.onKey = e => { this.hold(e.code, true); this.key(e); };
+    this.onUp = e => this.hold(e.code, false);
+    this.onBlur = () => { this.kbd && this.kbd.release(); this.hands && this.hands.release && this.hands.release(); };
     document.addEventListener('keydown', this.onKey);
+    document.addEventListener('keyup', this.onUp);
+    window.addEventListener('blur', this.onBlur);
     this.cap.addEventListener('input', () => { const v = this.cap.value; this.cap.value = ''; [...v].forEach(c => this.process(c, (this.L.char[c] || {}).code)); });
     this.cap.addEventListener('focus', () => this.fh.classList.remove('show'));
     this.cap.addEventListener('blur', () => { if (!this.sess.done) this.fh.classList.add('show'); });
@@ -48,12 +52,19 @@ export class TypingRun {
     this.refresh(true);
   }
   esc(c) { return c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : c; }
-  destroy() { document.removeEventListener('keydown', this.onKey); clearInterval(this.timer); }
+  /* jismoniy tugma bosib turilgan vaqt davomida ekrandagi tugma va barmoq ham bosilgan holatda turadi */
+  hold(code, on) {
+    if (!code || this.sess.done) { if (!on) this.onBlur(); return; }
+    this.kbd && this.kbd.held && this.kbd.held(code, on);
+    if (this.hands && this.hands.down) this.hands.down(code === 'ShiftLeft' ? 'lp' : code === 'ShiftRight' ? 'rp' : fingerOf(code), on);
+  }
+  destroy() { document.removeEventListener('keydown', this.onKey); document.removeEventListener('keyup', this.onUp); window.removeEventListener('blur', this.onBlur); this.onBlur(); clearInterval(this.timer); }
   targetOf(ch) {
     const info = this.L.char[ch]; if (!info) return { codes: [], fingers: [] };
     const f = fingerOf(info.code); const codes = [info.code]; const fingers = [f];
-    if (info.shift) { const right = ['lp', 'lr', 'lm', 'li'].includes(f); codes.push(right ? 'ShiftRight' : 'ShiftLeft'); fingers.push(right ? 'rp' : 'lp'); }
-    return { codes, fingers };
+    let hold = null;
+    if (info.shift) { const right = ['lp', 'lr', 'lm', 'li'].includes(f); codes.push(right ? 'ShiftRight' : 'ShiftLeft'); hold = right ? 'rp' : 'lp'; fingers.push(hold); }
+    return { codes, fingers, hold };
   }
   refresh(first) {
     const s = this.sess;
@@ -73,7 +84,7 @@ export class TypingRun {
     if (!s.done) {
       const tg = this.targetOf(s.expected);
       if (this.kbd) this.kbd.next(tg.codes);
-      if (this.hands) this.hands.set(tg.fingers);
+      if (this.hands) this.hands.set(tg.fingers, tg.hold);
     } else { this.kbd && this.kbd.clear(); this.hands && this.hands.clear(); }
   }
   charFromEvent(e) {

@@ -20,7 +20,7 @@ shokolad qand tuz yog' guruch un tuxum baliq tovuq kabob somsa lagmon manti palo
 bozor do'kon narx pul sotmoq sotib olmoq arzon qimmat savdo tijorat kasb hunar
 sinf kutubxona maydon stadion shifoxona bolalar bog'chasi universitet institut akademiya fan olim
 tabiat o'simlik hayvon qush ot sigir qo'y echki tuya it mushuk quyon bo'ri tulki sher ayiq maymun fil
-sariq jigarrang binafsha pushti kulrang zangori havorang`.split(/\s+/).filter(Boolean);
+sariq jigarrang binafsha pushti kulrang zangori havorang`.split(/\s+/).filter((w, i, a) => w && a.indexOf(w) === i); // takrorlar olib tashlanadi
 
 export const MAQOLLAR = [
   "Ona yurt - oltin beshik.",

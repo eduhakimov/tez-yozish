@@ -17,33 +17,43 @@ export function renderKeyboard(el, layoutId) {
   const map = {};
   el.querySelectorAll('.key').forEach(k => { map[k.dataset.code] = k; });
   return {
-    clear() { el.querySelectorAll('.key.next,.key.intro').forEach(k => k.classList.remove('next', 'intro')); },
-    next(codes) { this.clear(); codes.forEach(c => map[c] && map[c].classList.add('next')); },
+    clear() { el.querySelectorAll('.key.next,.key.intro,.key.hold').forEach(k => k.classList.remove('next', 'intro', 'hold')); },
+    /* Shift kabi ushlab turiladigan tugma alohida ko'rinishda (hold), bosiladigan tugma (next) */
+    next(codes) { this.clear(); codes.forEach(c => map[c] && map[c].classList.add(/^Shift/.test(c) ? 'hold' : 'next')); },
     intro(codes) { this.clear(); codes.forEach(c => map[c] && map[c].classList.add('intro')); },
     err(code) { const k = map[code]; if (!k) return; k.classList.remove('bad'); void k.offsetWidth; k.classList.add('bad'); setTimeout(() => k.classList.remove('bad'), 380); },
-    press(code) { const k = map[code]; if (!k) return; k.classList.add('down'); setTimeout(() => k.classList.remove('down'), 90); }
+    press(code) { const k = map[code]; if (!k || k.classList.contains('held')) return; k.classList.add('down'); setTimeout(() => k.classList.remove('down'), 110); },
+    /* jismoniy tugma bosib turilganda ekrandagi tugma ham bosilgan holda turadi */
+    held(code, on) { const k = map[code]; if (k) k.classList.toggle('held', !!on); },
+    release() { el.querySelectorAll('.key.held').forEach(k => k.classList.remove('held')); }
   };
 }
 
-/* Qo'llar: har barmoq alohida shakl; faol barmoq yoritiladi */
+/* Qo'llar: har barmoq alohida guruh (<g class="fw">), ichida shakl.
+   Holatlar: on = navbatdagi barmoq, hold = ushlab turadigan barmoq (Shift), dn = hozir bosilgan, anc = langar. */
 const FING = {
-  lp: [70, 54], lr: [126, 72], lm: [182, 82], li: [238, 72],
-  ri: [362, 72], rm: [418, 82], rr: [474, 72], rp: [530, 54]
+  lp: [64, 58], lr: [116, 78], lm: [168, 90], li: [220, 78],
+  ri: [380, 78], rm: [432, 90], rr: [484, 78], rp: [536, 58]
 };
 export function renderHands(el) {
-  const base = 132;
-  let s = `<svg class="hands" viewBox="0 0 600 150" role="img" aria-hidden="true">
-  <path class="palm" d="M48 ${base} Q40 90 58 78 L262 78 Q292 96 292 ${base}Z"/>
-  <path class="palm" d="M552 ${base} Q560 90 542 78 L338 78 Q308 96 308 ${base}Z"/>`;
-  for (const [f, [x, h]] of Object.entries(FING)) s += `<rect class="fg" data-f="${f}" x="${x - 19}" y="${base - 54 - h}" width="38" height="${h + 8}" rx="19"/>`;
-  s += `<rect class="fg" data-f="th" data-side="l" x="276" y="${base - 44}" width="40" height="56" rx="20" transform="rotate(-28 296 ${base})"/>`;
-  s += `<rect class="fg" data-f="th" data-side="r" x="284" y="${base - 44}" width="40" height="56" rx="20" transform="rotate(28 304 ${base})"/>`;
+  const top = 100;
+  let s = `<svg class="hands" viewBox="0 0 600 160" role="img" aria-hidden="true">
+  <path class="palm" d="M38 160 V112 Q38 92 58 92 H230 Q250 92 250 112 V160Z"/>
+  <path class="palm" d="M562 160 V112 Q562 92 542 92 H370 Q350 92 350 112 V160Z"/>`;
+  for (const [f, [x, h]] of Object.entries(FING)) s += `<g class="fw" data-f="${f}"><rect class="fg" x="${x - 19}" y="${top - h}" width="38" height="${h + 14}" rx="19"/><ellipse class="nail" cx="${x}" cy="${top - h + 17}" rx="9" ry="10"/></g>`;
+  s += `<g class="fw" data-f="th" data-side="l"><rect class="fg" x="231" y="74" width="38" height="74" rx="19" transform="rotate(38 250 142)"/></g>`;
+  s += `<g class="fw" data-f="th" data-side="r"><rect class="fg" x="331" y="74" width="38" height="74" rx="19" transform="rotate(-38 350 142)"/></g>`;
   s += '</svg>';
   el.innerHTML = s;
-  const all = [...el.querySelectorAll('.fg')];
+  const all = [...el.querySelectorAll('.fw')];
+  const side = code => /Left$/.test(code) ? 'l' : /Right$/.test(code) ? 'r' : '';
   return {
-    set(fingers) { all.forEach(n => n.classList.toggle('on', fingers.includes(n.dataset.f))); },
-    clear() { all.forEach(n => n.classList.remove('on')); },
+    /* fingers: bosadigan barmoqlar; hold: ushlab turadigan barmoq (masalan Shift uchun jimjiloq) */
+    set(fingers, hold) { all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!hold && f === hold); n.classList.toggle('on', fingers.includes(f) && f !== hold); }); },
+    clear() { all.forEach(n => n.classList.remove('on', 'hold', 'dn')); },
+    /* jismoniy tugma bosilganda barmoq pastga tushadi, qo'yib yuborilganda qaytadi */
+    down(f, on) { all.forEach(n => { if (n.dataset.f === f) n.classList.toggle('dn', !!on); }); },
+    release() { all.forEach(n => n.classList.remove('dn')); },
     /* langar: bu barmoq bosh qatorda tinch turadi */
     anchor(f) { all.forEach(n => n.classList.toggle('anc', !!f && n.dataset.f === f)); },
     /* qo'l yo'riqnomasi rejimi: both | left | right */

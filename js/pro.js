@@ -84,11 +84,11 @@ export function statsHTML(lay, { stars, badgesHTML, attemptsAt }) {
     return `<div><span>${new Date(x.at).toLocaleDateString()}</span><span class="ht">${esc(x.title)}</span><b>${r1(x.wpm)} WPM</b><span>${r1(x.acc)}%</span><span class="stars sm">${x.mode === 'dars' ? stars(x.stars) : ''}</span>${a ? `<button class="pl" data-pb="${x.at}" title="Qayta ko'rish">▶</button>` : '<span></span>'}</div>`; }).join('');
   const certs = (D.certs || []).slice().reverse().map(c => `<button class="cert-i" data-cert="${c.at}"><b>${esc(c.title)}</b><span>${r1(c.wpm)} WPM · ${r1(c.acc)}% · ${new Date(c.at).toLocaleDateString()}</span></button>`).join('');
   return `
-    <div class="res big"><div><b>${r1(best)}</b><span>Eng yaxshi (ATS)</span></div><div><b>${r1(pts(lay))}</b><span>Profil tezligi (PTS)</span></div><div><b>${r1(accAvg)}%</b><span>O'rtacha aniqlik</span></div><div><b>${cov}%</b><span>Klaviatura qamrovi</span></div></div>
-    <p class="muted nt">ATS — bitta urinish tezligi. PTS — so'nggi urinishlarning umumiy profil tezligi (qisqa mashqlar uni buzmaydi). Qamrov — doimiy xatosiz yoziladigan harflar ulushi.</p>
+    <div class="res big"><div><b>${r1(best)}</b><span>Eng yaxshi tezlik</span></div><div><b>${r1(pts(lay))}</b><span>O'rtacha tezlik</span></div><div><b>${r1(accAvg)}%</b><span>O'rtacha aniqlik</span></div><div><b>${cov}%</b><span>Klaviatura qamrovi</span></div></div>
+    <p class="muted nt">O'rtacha tezlik so'nggi urinishlar bo'yicha hisoblanadi (qisqa mashqlar uni buzmaydi). Qamrov: doimiy xatosiz yoziladigan harflar ulushi.</p>
     <h4>Taraqqiyot</h4><div class="legend"><i style="--c:var(--acc)"></i>WPM <i style="--c:var(--ok)"></i>Aniqlik</div>${lineChart([{ pts: last.map(x => x.wpm), color: 'var(--acc)' }, { pts: last.map(x => x.acc), color: 'var(--ok)', max: 100 }])}
-    <h4>Klaviatura xaritasi (Keyboard Mastery)</h4><div id="heat" class="kbd heatk"></div><div class="legend"><i style="--c:#34d399"></i>tez <i style="--c:#38bdf8"></i>o'rtacha <i style="--c:#fbbf24"></i>sekin <i style="--c:#fb7185"></i>xato ko'p</div>
-    <h4>Barmoqlar bo'yicha (Finger Mastery)</h4><div class="fms">${fingers}</div>
+    <h4>Klaviatura xaritasi</h4><div id="heat" class="kbd heatk"></div><div class="legend"><i style="--c:#34d399"></i>tez <i style="--c:#38bdf8"></i>o'rtacha <i style="--c:#fbbf24"></i>sekin <i style="--c:#fb7185"></i>xato ko'p</div>
+    <h4>Barmoqlar bo'yicha</h4><div class="fms">${fingers}</div>
     <h4>Eng sekin harflar</h4>${perChar}
     <h4>Mashq vaqti</h4><div class="res big"><div><b>${hm(P.today.tot)}</b><span>Bugun</span></div><div><b>${hm(P.week.tot)}</b><span>7 kun</span></div><div><b>${hm(P.all.tot)}</b><span>Jami</span></div><div><b>${hm(P.all.typ)}</b><span>Yozish vaqti</span></div><div><b>${hm(P.all.learn)}</b><span>O'rganish vaqti</span></div><div><b>${(D.partial || {}).n || 0}</b><span>Yarim tashlangan</span></div></div>
     <div class="pbars">${bars}</div>

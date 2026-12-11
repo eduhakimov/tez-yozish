@@ -56,6 +56,19 @@ function wave(y, amp, col, op, cls) {
   return `<path class="${cls}" d="${d} L3200 900 L0 900Z" fill="${col}" opacity="${op}"/>`;
 }
 
+/* silliq tepalik chizig'i */
+function curve(r, y, amp, col, op = 1) {
+  let d = `M0 900 L0 ${y}`, px = 0;
+  for (let i = 1; i <= 5; i++) { const x = 320 * i, yy = y + (r() * 2 - 1) * amp; d += ` Q${px + 160} ${(yy - amp * (i % 2 ? 1 : -.6)) | 0} ${x} ${yy | 0}`; px = x; }
+  return `<path d="${d} L1600 900Z" fill="${col}" opacity="${op}"/>`;
+}
+/* archa: uch qavat uchburchak */
+function pine(x, y, k) {
+  let s = `<rect x="${x - 6 * k}" y="${y - 22 * k}" width="${12 * k}" height="${26 * k}"/>`;
+  for (let i = 0; i < 3; i++) { const w = (44 + i * 22) * k, t = y - (190 - i * 52) * k, b = t + 80 * k; s += `<path d="M${x} ${t | 0} L${(x + w) | 0} ${b | 0} L${(x - w) | 0} ${b | 0}Z"/>`; }
+  return s;
+}
+
 const BUILD = {
   aurora: () => '',
   plain: () => '',
@@ -77,12 +90,59 @@ const BUILD = {
       <radialGradient id="pl" cx=".35" cy=".3"><stop offset="0" style="stop-color:var(--acc2)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--acc) 60%,var(--bg))"/></radialGradient></defs>
       <rect width="1600" height="900" style="fill:color-mix(in srgb,var(--acc) 6%,var(--bg))"/><ellipse cx="300" cy="250" rx="520" ry="320" fill="url(#neb1)"/><ellipse cx="1300" cy="650" rx="560" ry="340" fill="url(#neb2)"/>
       ${stars(r, 120, 900)}<g class="drift1"><circle cx="1260" cy="230" r="92" fill="url(#pl)"/><ellipse cx="1260" cy="230" rx="170" ry="32" fill="none" style="stroke:var(--acc2)" stroke-width="5" opacity=".55" transform="rotate(-18 1260 230)"/></g>
-      <circle cx="260" cy="700" r="38" style="fill:var(--acc)" opacity=".5"/>`; }
+      <circle cx="260" cy="700" r="38" style="fill:var(--acc)" opacity=".5"/>`; },
+
+  /* ---- ko'rinishlar (LOOKS) uchun sahnalar ---- */
+  grid: () => { let h = '', v = '';
+    for (let i = 0; i < 14; i++) { const y = 560 + Math.pow(i / 13, 2.2) * 340; h += `<line x1="0" x2="1600" y1="${y | 0}" y2="${y | 0}"/>`; }
+    for (let i = -12; i <= 12; i++) v += `<line x1="800" y1="560" x2="${800 + i * 190}" y2="900"/>`;
+    return `<defs><radialGradient id="glow"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient>
+      <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>
+      <rect width="1600" height="900" style="fill:var(--bg)"/><ellipse cx="800" cy="560" rx="620" ry="240" fill="url(#glow)" opacity=".6"/>
+      <path d="M660 560 A140 140 0 0 1 940 560Z" fill="url(#sun)" opacity=".9"/>
+      <g style="stroke:var(--bg)" stroke-width="7"><line x1="640" x2="960" y1="520" y2="520"/><line x1="640" x2="960" y1="492" y2="492"/><line x1="640" x2="960" y1="540" y2="540"/></g>
+      <rect y="560" width="1600" height="340" style="fill:${mix(5)}"/><g style="stroke:var(--acc)" stroke-width="1.5" opacity=".26">${h}${v}</g>
+      <line x1="0" x2="1600" y1="560" y2="560" style="stroke:var(--acc2)" stroke-width="2.5" opacity=".8"/>`; },
+  blobs: () => `<defs><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter></defs>
+      <rect width="1600" height="900" style="fill:var(--bg)"/>
+      <g filter="url(#bl)"><circle class="drift1" cx="260" cy="170" r="290" style="fill:var(--acc)" opacity=".5"/><circle class="drift2" cx="1360" cy="250" r="250" style="fill:var(--acc2)" opacity=".42"/>
+      <circle cx="980" cy="860" r="320" fill="#ffb86b" opacity=".3"/><circle cx="120" cy="820" r="200" style="fill:var(--acc2)" opacity=".24"/></g>
+      <g fill="none" style="stroke:var(--fg)" opacity=".09" stroke-width="1.5"><circle cx="1280" cy="210" r="150"/><circle cx="1280" cy="210" r="230"/><circle cx="330" cy="690" r="120"/><circle cx="330" cy="690" r="190"/></g>`,
+  dunes: () => { const r = rng(31);
+    return `<defs><radialGradient id="glow"><stop offset="0" style="stop-color:var(--acc2);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--acc2);stop-opacity:0"/></radialGradient></defs>
+      <rect width="1600" height="900" style="fill:var(--bg)"/><circle cx="1150" cy="430" r="330" fill="url(#glow)"/><circle cx="1150" cy="430" r="96" style="fill:var(--acc2)" opacity=".8"/>
+      ${curve(r, 610, 70, mix(20, 'var(--acc2)'), .55)}${curve(r, 700, 60, mix(26), .8)}${curve(r, 800, 46, mix(13), 1)}`; },
+  spring: () => { const r = rng(41); let pet = '', tr = '';
+    for (let i = 0; i < 46; i++) pet += `<ellipse class="tw" style="animation-delay:${(r() * 6).toFixed(1)}s" cx="${(r() * 1600) | 0}" cy="${(r() * 640) | 0}" rx="7" ry="3.500" transform="rotate(${(r() * 180) | 0} ${(r() * 1600) | 0} ${(r() * 640) | 0})"/>`;
+    for (const [x, y, k] of [[210, 700, 1.1], [520, 742, .8], [1130, 716, 1], [1420, 690, 1.25]]) tr += `<rect x="${x - 5 * k}" y="${y - 70 * k}" width="${10 * k}" height="${80 * k}" rx="4" style="fill:${mix(30, 'var(--fg)')}"/><circle cx="${x}" cy="${y - 100 * k}" r="${52 * k}" style="fill:var(--acc2)" opacity=".75"/><circle cx="${x - 34 * k}" cy="${y - 78 * k}" r="${34 * k}" style="fill:var(--acc2)" opacity=".55"/><circle cx="${x + 36 * k}" cy="${y - 80 * k}" r="${32 * k}" style="fill:var(--acc2)" opacity=".6"/>`;
+    return SKY + `<circle cx="1240" cy="200" r="190" fill="url(#glow)"/><circle cx="1240" cy="200" r="52" style="fill:var(--acc2)" opacity=".8"/>${curve(r, 640, 60, mix(22), .6)}${curve(r, 720, 50, mix(32), .9)}${tr}${curve(r, 810, 36, mix(16), 1)}<g style="fill:var(--acc2)" opacity=".7">${pet}</g>`; },
+  summer: () => { const r = rng(43); let rays = '';
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; rays += `<line x1="${(1160 + Math.cos(a) * 110) | 0}" y1="${(250 + Math.sin(a) * 110) | 0}" x2="${(1160 + Math.cos(a) * 170) | 0}" y2="${(250 + Math.sin(a) * 170) | 0}"/>`; }
+    return SKY + `<circle cx="1160" cy="250" r="280" fill="url(#glow)"/><g class="drift1"><circle cx="1160" cy="250" r="82" style="fill:var(--acc)"/><g style="stroke:var(--acc)" stroke-width="10" stroke-linecap="round" opacity=".75">${rays}</g></g>
+      <rect y="600" width="1600" height="300" style="fill:${mix(18, 'var(--acc2)')}"/>${wave(630, 22, mix(34, 'var(--acc2)'), .55, 'wv1')}${wave(700, 30, mix(26, 'var(--acc2)'), .75, 'wv2')}${wave(780, 36, mix(16, 'var(--acc2)'), .95, 'wv3')}`; },
+  autumn: () => { const r = rng(47); let lf = '';
+    for (let i = 0; i < 40; i++) { const x = (r() * 1600) | 0, y = (r() * 700) | 0, k = (.7 + r() * .9).toFixed(2); lf += `<path class="tw" style="animation-delay:${(r() * 6).toFixed(1)}s;fill:var(${r() > .5 ? '--acc' : '--acc2'})" d="M0 -12 Q9 -4 0 12 Q-9 -4 0 -12Z" transform="translate(${x} ${y}) rotate(${(r() * 360) | 0}) scale(${k})"/>`; }
+    return SKY + `<circle cx="380" cy="260" r="230" fill="url(#glow)"/><circle cx="380" cy="260" r="60" style="fill:var(--acc)" opacity=".85"/>${ridge(r, 620, 140, mix(24, 'var(--acc2)'), .55, 8)}${curve(r, 710, 60, mix(30), .85)}${curve(r, 800, 40, mix(14), 1)}<g opacity=".8">${lf}</g>`; },
+  winter: () => { const r = rng(53); let sn = '', pn = '';
+    for (let i = 0; i < 90; i++) sn += `<circle class="tw" style="animation-delay:${(r() * 6).toFixed(1)}s" cx="${(r() * 1600) | 0}" cy="${(r() * 900) | 0}" r="${(1 + r() * 2.5).toFixed(1)}"/>`;
+    for (const [x, y, k] of [[180, 760, 1.2], [300, 790, .8], [1250, 770, 1.1], [1390, 800, .85], [1500, 760, 1.3]]) pn += pine(x, y, k);
+    return SKY + `<circle cx="1180" cy="210" r="200" fill="url(#glow)"/><circle cx="1180" cy="210" r="50" style="fill:var(--acc)" opacity=".7"/>${curve(r, 660, 50, mix(30, 'var(--fg)'), .5)}${curve(r, 740, 44, mix(44, 'var(--fg)'), .7)}<g style="fill:${mix(34)}">${pn}</g>${curve(r, 820, 30, mix(62, 'var(--fg)'), .9)}<g style="fill:var(--fg)" opacity=".8">${sn}</g>`; },
+  navroz: () => { const r = rng(59); let tu = '', rays = '';
+    for (let i = 0; i < 12; i++) { const a = Math.PI + i * Math.PI / 11; rays += `<line x1="${(800 + Math.cos(a) * 150) | 0}" y1="${(640 + Math.sin(a) * 150) | 0}" x2="${(800 + Math.cos(a) * 240) | 0}" y2="${(640 + Math.sin(a) * 240) | 0}"/>`; }
+    for (let i = 0; i < 22; i++) { const x = 40 + i * 72 + ((r() * 30) | 0), y = 800 + ((r() * 60) | 0), k = (.8 + r() * .6).toFixed(2); tu += `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 V-70" fill="none" style="stroke:${mix(55)}" stroke-width="5"/><path d="M0 -30 Q-26 -40 -30 -14 Q-12 -22 0 -30Z" style="fill:${mix(55)}"/><path d="M-18 -70 Q-22 -104 -10 -112 L0 -96 L10 -112 Q22 -104 18 -70 Q0 -58 -18 -70Z" style="fill:var(--acc2)"/></g>`; }
+    return SKY + `<circle cx="800" cy="640" r="380" fill="url(#glow)"/><circle cx="800" cy="640" r="120" style="fill:var(--acc2)" opacity=".85"/><g style="stroke:var(--acc2)" stroke-width="9" stroke-linecap="round" opacity=".55">${rays}</g>${curve(r, 660, 50, mix(26), .75)}${curve(r, 760, 40, mix(18), 1)}${tu}`; },
+  newyear: () => { const r = rng(61); let sn = '', pn = '', li = '';
+    for (let i = 0; i < 80; i++) sn += `<circle class="tw" style="animation-delay:${(r() * 6).toFixed(1)}s" cx="${(r() * 1600) | 0}" cy="${(r() * 900) | 0}" r="${(1 + r() * 2.2).toFixed(1)}"/>`;
+    for (const [x, y, k] of [[240, 800, 1.6], [520, 820, 1], [1090, 815, 1.1], [1370, 800, 1.7]]) { pn += pine(x, y, k);
+      for (let j = 0; j < 9; j++) { const t = j / 8, w = (20 + t * 70) * k; li += `<circle class="tw" style="animation-delay:${(r() * 3).toFixed(1)}s;fill:var(${j % 2 ? '--acc' : '--acc2'})" cx="${(x + (r() * 2 - 1) * w * .8) | 0}" cy="${(y - 190 * k + t * 170 * k) | 0}" r="${(4 * k).toFixed(1)}"/>`; }
+      li += `<path d="M0 -12 L3.500 -3.500 L12 -3.500 L5 2 L7.500 11 L0 5.500 L-7.500 11 L-5 2 L-12 -3.500 L-3.500 -3.500Z" style="fill:var(--acc2)" transform="translate(${x} ${(y - 205 * k) | 0}) scale(${(1.4 * k).toFixed(2)})"/>`; }
+    return SKY + stars(r, 50, 420) + `${curve(r, 700, 46, mix(36, 'var(--fg)'), .55)}<g style="fill:${mix(30, 'var(--ok)')}">${pn}</g>${li}${curve(r, 830, 26, mix(58, 'var(--fg)'), .9)}<g style="fill:var(--fg)" opacity=".8">${sn}</g>`; }
 };
 
 /* Sahna SVG matni; thumb=true bo'lsa kichik ko'rinish uchun */
-export function sceneSVG(id) {
-  const body = (BUILD[id] || BUILD.plain)();
+export function sceneSVG(id, uid = '') {
+  let body = (BUILD[id] || BUILD.plain)();
+  if (uid) body = body.replace(/id="(\w+)"/g, `id="$1-${uid}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${uid})`);
   return body ? `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>` : '';
 }
 
@@ -93,4 +153,42 @@ export function applyScene(id) {
   if (el.dataset.s === id) return;
   el.dataset.s = id; el.innerHTML = sceneSVG(id);
   document.documentElement.dataset.bg = id;
+}
+
+/* ---------------- Ko'rinishlar: tayyor to'plam (ranglar tungi va kunduzgi + vektor fon) ----------------
+   d = tungi, l = kunduzgi: [fon, karta foni, matn, xira matn, urg'u 1, urg'u 2, gradient ustidagi matn] */
+export const LOOK_CATS = [['asosiy', 'Asosiy'], ['fasl', 'Fasllar'], ['bayram', 'Bayramlar']];
+export const LOOKS = [
+  { id: 'klassik', cat: 'asosiy', n: 'Klassik', sub: "Rang va fonni o'zingiz tanlaysiz", own: true,
+    d: ['#0a0c14', '#10131f', '#eef0fa', '#9aa1bd', '#8b7cff', '#22d3ee', '#ffffff'], l: ['#f4f5fb', '#ffffff', '#161a33', '#5d6486', '#6d5bf0', '#0891b2', '#ffffff'] },
+  { id: 'neon', cat: 'asosiy', n: 'Neon', sub: 'Qora fon, och-yashil nur', scene: 'grid',
+    d: ['#07090a', '#0e1214', '#e9f1ec', '#7d8c86', '#b6ff3c', '#2ef2a0', '#06120a'], l: ['#f2f7ef', '#ffffff', '#0e1a12', '#56655c', '#2f8a06', '#0a8a62', '#ffffff'] },
+  { id: 'shisha', cat: 'asosiy', n: 'Shisha', sub: 'Binafsha-pushti tuman', scene: 'blobs',
+    d: ['#0d0716', '#170e26', '#fbf6ff', '#a99bc4', '#c56bff', '#ff6ec4', '#ffffff'], l: ['#fbf3fb', '#ffffff', '#2a1433', '#7a6488', '#9a35d8', '#d92f86', '#ffffff'] },
+  { id: 'sokin', cat: 'asosiy', n: 'Sokin', sub: 'Iliq marjon va oltin', scene: 'dunes',
+    d: ['#10141b', '#171c26', '#f1ede6', '#8b93a3', '#ff8a5c', '#ffd166', '#2a1206'], l: ['#f7f2ea', '#fffdf9', '#23201c', '#6f675c', '#d2501c', '#b27a08', '#ffffff'] },
+  { id: 'fasl', cat: 'fasl', n: 'Hozirgi fasl', sub: "Yil fasliga qarab o'zi almashadi", auto: true },
+  { id: 'bahor', cat: 'fasl', n: 'Bahor', sub: 'Gullagan daraxtlar', scene: 'spring',
+    d: ['#0b1410', '#111d17', '#eef7f0', '#8ea598', '#5fe39a', '#ff9ec7', '#062012'], l: ['#f0f8f1', '#ffffff', '#13261a', '#577060', '#1c9453', '#d0407a', '#ffffff'] },
+  { id: 'yoz', cat: 'fasl', n: 'Yoz', sub: "Quyosh va to'lqinlar", scene: 'summer',
+    d: ['#071521', '#0c1e2e', '#eef7fb', '#89a3b3', '#ffd23f', '#38c6f4', '#2a1c00'], l: ['#ecf7fd', '#ffffff', '#0b2536', '#4f6f82', '#c77d00', '#067fae', '#ffffff'] },
+  { id: 'kuz', cat: 'fasl', n: 'Kuz', sub: 'Xazonrezgi', scene: 'autumn',
+    d: ['#17100b', '#211710', '#f8efe6', '#a8978a', '#ff9d2e', '#e2553a', '#2a1404'], l: ['#faf2e8', '#fffaf4', '#2b1b10', '#7a6654', '#c2600a', '#b0381f', '#ffffff'] },
+  { id: 'qish', cat: 'fasl', n: 'Qish', sub: 'Qor va archalar', scene: 'winter',
+    d: ['#0a1220', '#101b2e', '#eef4fc', '#8d9db8', '#8fd3ff', '#c8b6ff', '#06182a'], l: ['#eef4fb', '#ffffff', '#12203a', '#586a8a', '#1a78ba', '#664ed4', '#ffffff'] },
+  { id: 'navroz', cat: 'bayram', n: "Navro'z", sub: 'Lolalar va quyosh', scene: 'navroz',
+    d: ['#0c1509', '#121f0e', '#f3f9ec', '#95a787', '#9be15d', '#ff5d73', '#0c2002'], l: ['#f3f9ea', '#ffffff', '#1a2a10', '#5e7250', '#47900e', '#cf2745', '#ffffff'] },
+  { id: 'yangiyil', cat: 'bayram', n: 'Yangi yil', sub: 'Archa va chiroqlar', scene: 'newyear',
+    d: ['#0a0f1c', '#111829', '#f3f6ff', '#8f9bb8', '#ff5964', '#ffd166', '#ffffff'], l: ['#f4f6fb', '#ffffff', '#171d33', '#5d6787', '#cf2636', '#b17600', '#ffffff'] }
+];
+/* fasl: 3-5 bahor, 6-8 yoz, 9-11 kuz, 12-2 qish */
+export function seasonLook(date = new Date()) { const m = date.getMonth() + 1; return m >= 3 && m <= 5 ? 'bahor' : m >= 6 && m <= 8 ? 'yoz' : m >= 9 && m <= 11 ? 'kuz' : 'qish'; }
+/* tanlangan id -> haqiqiy ko'rinish ("fasl" bo'lsa joriy faslniki) */
+export function resolveLook(id, date) { const x = LOOKS.find(k => k.id === id) || LOOKS[0]; return x.auto ? LOOKS.find(k => k.id === seasonLook(date)) : x; }
+export function lookVars(p) { return `--bg:${p[0]};--bg2:${p[1]};--fg:${p[2]};--mut:${p[3]};--acc:${p[4]};--acc2:${p[5]};--on:${p[6]};--grad:linear-gradient(135deg,${p[4]},${p[5]});--g2:linear-gradient(135deg,${p[4]} 0%,color-mix(in srgb,${p[4]} 55%,${p[5]}) 45%,${p[5]} 100%)`; }
+export function injectLooks() {
+  if (document.getElementById('look-css')) return;
+  const st = document.createElement('style'); st.id = 'look-css';
+  st.textContent = LOOKS.filter(x => x.d && !x.own).map(x => `:root[data-look=${x.id}][data-look]{${lookVars(x.d)}}\n:root[data-look=${x.id}][data-theme=light][data-look]{${lookVars(x.l)}}`).join('\n');
+  document.head.appendChild(st);
 }

@@ -12,7 +12,7 @@ import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
 import * as Cloud from './cloud.js';
-import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSVG, applyScene } from './scenes.js';
+import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSVG, applyScene, LOOKS, LOOK_CATS, resolveLook, injectLooks, lookVars } from './scenes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -25,9 +25,11 @@ function applySettings() {
   setLang(detectLang(S().lang));
   const th = S().theme === 'auto' ? (matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'dark') : S().theme, lvNow = PG.state().level;
   document.documentElement.dataset.theme = th;
-  injectAccents();
+  injectAccents(); injectLooks();
   const ac = ACCENTS.find(x => x.id === S().accent && (x.lv <= lvNow || S().unlock)) || ACCENTS[0], sc = SCENES.find(x => x.id === S().scene && (x.lv <= lvNow || S().unlock)) || SCENES[0];
-  document.documentElement.dataset.accent = ac.id; document.documentElement.dataset.motion = S().motion === false ? 'off' : 'on'; applyScene(sc.id);
+  document.documentElement.dataset.accent = ac.id; document.documentElement.dataset.motion = S().motion === false ? 'off' : 'on';
+  const lk = resolveLook(S().look || 'klassik'); document.documentElement.dataset.look = lk.id; applyScene(lk.scene || sc.id);
+  const tb = $('#thbtn'); if (tb) { tb.innerHTML = th === 'light' ? ICON_MOON : ICON_SUN; tb.title = th === 'light' ? 'Tungi rejim' : 'Kunduzgi rejim'; tb.setAttribute('aria-label', tb.title); tb.onclick = () => { Store.setting('theme', th === 'light' ? 'dark' : 'light'); applySettings(); if (location.hash.startsWith('#/sozlama')) settings(); }; }
   document.documentElement.dataset.size = S().size; document.documentElement.dataset.kstyle = S().kstyle || 'standard';
   const A = S().a11y || {}; document.documentElement.dataset.a11y = ['low', 'dys', 'blind', 'deaf'].filter(k => A[k]).join(' ') || 'none';
   $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
@@ -36,6 +38,8 @@ function applySettings() {
   $('#site').innerHTML = `<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>${t('main_site')}</span>`; $('#site').title = t('main_site');
   hud();
 }
+const ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.100v2.400M2.500 12h2.400M19.100 12h2.400M5.300 5.300l1.700 1.700M17 17l1.700 1.700M5.300 18.700L7 17M17 7l1.700-1.700"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>';
 function hud() {
   const g = PG.state(), [a, b] = PG.levelSpan(g.level);
   $('#hud').innerHTML = `<a class="hs ${g.streak ? 'on' : ''}" href="#/natija" title="${t('streak')}">${flame()}<b>${g.streak}</b></a>
@@ -138,7 +142,7 @@ function shell(layoutId, opts) {
   app.innerHTML = `<div class="lw ${S().keyboard ? '' : 'nokb'} ${S().hands ? '' : 'nohands'}" id="lw">
     <div class="ltop"><a class="back" href="${opts.back}">← ${t('back')}</a><div class="ltitle">${esc(opts.title)}</div>
       <div class="ltools"><button id="b-rs" title="${t('restart')}">↻</button><button id="b-kb" class="${S().keyboard ? 'on' : ''}" title="${t('s_kb')}">⌨</button><button id="b-hd" class="${S().hands ? 'on' : ''}" title="${t('s_hands')}">✋</button><button id="b-hm" title="Qo'l yo'riqnomasi: ${hl[S().hmode || 'both']}"><small>${{ both: '2', left: 'L', right: 'R' }[S().hmode || 'both']}</small></button><button id="b-sn" class="${S().sound ? 'on' : ''}" title="${t('s_sound')}">♪</button><button id="b-gr" title="Sozlamalar">⚙</button></div></div>
-    <div class="gpop" id="gpop" hidden><label class="sw"><input type="checkbox" id="g-bl" ${S().block ? 'checked' : ''}><i></i><span>Xatoda to'xtash (block on error)</span></label>
+    <div class="gpop" id="gpop" hidden><label class="sw"><input type="checkbox" id="g-bl" ${S().block ? 'checked' : ''}><i></i><span>Xatoda to'xtash</span></label>
       <label class="sw"><input type="checkbox" id="g-vo" ${S().voice ? 'checked' : ''}><i></i><span>Ovozli yo'l-yo'riq</span></label>
       <div class="gks">${KSTYLES.map(([k, n]) => `<button class="gk ${S().kstyle === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div></div>
     <div class="goal">${opts.sub || ''}</div>
@@ -288,7 +292,7 @@ function finishLesson(layoutId, ls, st, sess, text) {
   const weak = analyze(sess, layoutId), passed = stn >= 1;
   const m = modal(`<div class="rh">${mascot(stn >= 3 ? 'happy' : passed ? 'idle' : 'sad', 96, 'float')}<div><h2>${t('res_t')}</h2><p class="verdict ${passed ? 'ok' : 'no'}">${perfect ? 'Mukammal natija!' : passed ? t('pass') : t('failed')}</p></div></div>
     <div class="stars big">${stars(stn)}</div>
-    <div class="res">${metric(st.wpm, t('wpm') + ' (ATS)', 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Real aniqlik', 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div><div><b>${Math.round(pts(layoutId))}</b><span>Profil (PTS)</span></div></div>
+    <div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div><div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
     <p class="goalnote">${t('goal', { n: ls.goal })} · 1 yulduz uchun aniqlik ${minAccFor(ls.n)}%+ · 5 yulduz: maqsad va 98%+</p>${rewardHTML(aw)}
     <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(weak)}
     <div class="acts"><button class="btn" id="m-rt">${t('retry')}</button>${nxt ? `<a class="btn ${passed ? 'pri' : ''}" id="m-nx" href="#/dars/${layoutId}/${nxt.id}">${t('next')}</a>` : ''}<a class="btn" href="#/">${t('to_lessons')}</a></div>`);
@@ -337,7 +341,7 @@ function runFree(layoutId, text, limit, mode, title, back, opts = {}) {
         Store.addKeys(layoutId, sess.errMap); Store.addPairs(layoutId, sess.pairMap); saveAttempt(layoutId, title, sess); Store.save();
         const canCert = opts.cert && st.sec >= 55 && st.acc >= 95 && st.wpm >= 20;
         const aw = PG.award({ mode, sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: 0, cert: canCert });
-        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm') + ' (ATS)', 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Real aniqlik', 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}<div><b>${Math.round(pts(layoutId))}</b><span>Profil (PTS)</span></div></div>
+        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}<div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
           ${canCert ? `<div class="newr certb"><b>Sertifikat ochildi: ${certLevel(st.wpm)}</b><button class="btn pri" id="m-ct">Sertifikatni olish</button></div>` : ''}
           ${rewardHTML(aw)}<h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(analyze(sess, layoutId))}<div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
         $('#m-rt').onclick = () => $('#b-rs').click();
@@ -482,7 +486,7 @@ function settings() {
   const sel = (k, opts) => `<select data-s="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   app.innerHTML = `<section class="panel"><h1>${t('set_t')}</h1>
     <div class="row"><label>${t('s_lang')}</label>${sel('lang', LANGS.map(([v, l]) => [v, l]))}</div>
-    <div class="row"><label>${t('s_theme')}</label>${sel('theme', [['dark', t('dark')], ['light', t('light')], ['auto', t('auto')]])}</div>
+    <div class="row"><label>${t('s_theme')}</label><div class="thseg">${[['dark', t('dark'), ICON_MOON], ['light', t('light'), ICON_SUN], ['auto', t('auto'), '<svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M8.500 20h7"/></svg>']].map(([v, l, ic]) => `<button data-th="${v}" class="${S().theme === v ? 'on' : ''}">${ic}<span>${l}</span></button>`).join('')}</div></div>
     <h4>${t('look_t')}</h4>${lookHTML()}
     <div class="row"><label>Klaviatura uslubi</label><div class="ksl">${KSTYLES.map(([k, n]) => `<button class="ks ${S().kstyle === k ? 'on' : ''}" data-ks="${k}" data-kstyle="${k}"><span class="kb mini"><i></i><i></i><i></i><i></i></span><b>${n}</b></button>`).join('')}</div></div>
     <div class="row"><label>Qo'l yo'riqnomasi</label>${sel('hmode', [['both', "Ikki qo'l"], ['left', "Chap qo'l"], ['right', "O'ng qo'l"]])}</div>
@@ -492,7 +496,7 @@ function settings() {
     <p class="muted">${t('input_note')}</p>
     <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
     ${installBtn ? `<div class="row"><label>${t('install')}</label><button class="btn pri" id="inst">${t('install')}</button></div>` : ''}
-    ${sw('block', "Xatoda to'xtash (block on error)")}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
+    ${sw('block', "Xatoda to'xtash")}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
     <h4>${t('s_acc')}</h4><div id="acc"></div>
     <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div>
     <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
@@ -519,11 +523,18 @@ function lookHTML() {
   const lv = PG.state().level, lk = x => x.lv > lv && !S().unlock, nm = x => x.n[lang()] || x.n.uz;
   const acc = ACCENTS.map(x => `<button class="acp ${S().accent === x.id ? 'on' : ''} ${lk(x) ? 'lk' : ''}" style="--p:linear-gradient(135deg,${x.a},${x.b})" data-ac="${x.id}" title="${nm(x)}">${lk(x) ? `<small>${t('lv_lock', { n: x.lv })}</small>` : ''}</button>`).join('');
   const scn = SCENES.map(x => `<button class="scn ${x.id === 'aurora' ? 'al' : ''} ${S().scene === x.id ? 'on' : ''} ${lk(x) ? 'lk' : ''}" data-sc="${x.id}">${sceneSVG(x.id)}<b>${nm(x)}</b>${lk(x) ? `<small>${t('lv_lock', { n: x.lv })}</small>` : ''}</button>`).join('');
-  return `<p class="muted">${t('s_accent')}</p><div class="sw-row">${acc}</div><p class="muted">${t('s_scene')}</p><div class="scs">${scn}</div>
+  const cur = S().look || 'klassik', th = document.documentElement.dataset.theme === 'light' ? 'l' : 'd';
+  const card = x => { const r = x.auto ? resolveLook(x.id) : x, pal = r.d ? r[th] : null;
+    return `<button class="lkc ${cur === x.id ? 'on' : ''}" data-look="${x.id}" style="${pal ? lookVars(pal) : ''}"><span class="lkp">${r.scene ? sceneSVG(r.scene, 'k' + x.id) : '<i class="lkk"></i>'}<i class="lkd"><u></u><u></u></i></span><b>${x.n}</b><small>${x.auto ? x.sub + ' (' + r.n + ')' : x.sub}</small></button>`; };
+  const looks = LOOK_CATS.map(([c, n]) => `<p class="muted">${n}</p><div class="lks">${LOOKS.filter(x => x.cat === c).map(card).join('')}</div>`).join('');
+  const own = cur === 'klassik' ? `<p class="muted">${t('s_accent')}</p><div class="sw-row">${acc}</div><p class="muted">${t('s_scene')}</p><div class="scs">${scn}</div>` : `<p class="muted">Rang va fon shu ko'rinishga biriktirilgan. Ularni alohida tanlash uchun "Klassik"ka qayting.</p>`;
+  return `${looks}${own}
     <label class="sw"><input type="checkbox" data-s="motion" ${S().motion !== false ? 'checked' : ''}><i></i><span>${t('s_motion')}</span></label>`;
 }
 function lookWire() {
   const lv = PG.state().level;
+  app.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { Store.setting('look', b.dataset.look); applySettings(); settings(); });
+  app.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { Store.setting('theme', b.dataset.th); applySettings(); settings(); });
   app.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { const x = ACCENTS.find(a => a.id === b.dataset.ac); if (x.lv > lv && !S().unlock) return; Store.setting('accent', x.id); applySettings(); settings(); });
   app.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { const x = SCENES.find(a => a.id === b.dataset.sc); if (x.lv > lv && !S().unlock) return; Store.setting('scene', x.id); applySettings(); settings(); });
 }
