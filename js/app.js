@@ -97,53 +97,51 @@ function home() {
   if (last && last.layout === lay && last.lesson && c.byId[last.lesson] && nextIdx >= 0) { const li = c.lessons.indexOf(c.byId[last.lesson]); if (li > nextIdx && isUnlocked(c, li)) target = c.byId[last.lesson]; }
   const g = PG.state(), [xa, xb] = PG.levelSpan(g.level), goalSec = g.goal * 60;
   const hi = t(g.todaySec >= goalSec ? 'hi3' : g.streak && !g.todaySec ? 'hi2' : !done ? 'hi1' : 'hi4');
-  const seg = Object.values(LAYOUTS).map(X => `<button class="seg ${X.id === lay ? 'on' : ''}" data-lay="${X.id}"><b>${X.name}</b><span>${X.sub}</span></button>`).join('');
-  const bento = `<div class="bento">
-    <div class="bc bs">${flame('big')}<div><b>${t('day_n', { n: g.streak })}</b><span>${t('streak')}</span></div></div>
-    <a class="bc bl" href="#/daraja"><div class="lv">${g.level}</div><div class="lt"><b>${t(PG.rankKey(g.level))}</b><i class="xb"><u style="width:${Math.round((g.xp - xa) / (xb - xa) * 100)}%"></u></i><span>${g.xp} / ${xb} XP</span></div></a>
-    <div class="bc bg">${ring(g.todaySec / goalSec, 62, 8, Math.min(99, Math.floor(g.todaySec / 60)))}<div><b>${t('goal_min', { a: Math.floor(g.todaySec / 60), b: g.goal })}</b><span>${t('daily')}</span></div></div>
-    <div class="bc bw"><div class="wv">${g.best ? Math.round(g.best) : '–'}</div><div><b>WPM</b><span>${t('best_wpm')}</span></div></div></div>`;
-  const modes = [['#/sinov', 'test', 'm_test'], ['#/oyin', 'game', 'm_game'], ['#/erkin', 'free', 'm_free'], ['#/natija', 'stats', 'm_stats']]
-    .map(([h, ic, k]) => `<a class="mode" href="${h}"><i>${ICON[ic]}</i><b>${t(k)}</b><span>${t(k + '_d')}</span></a>`).join('');
+  const ret = done > 0, xp = Math.round((g.xp - xa) / (xb - xa) * 100);
+  const cells = sg => sg.lessons.map(l => {
+    const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = cleared(c, gi), cur = gi === target.n - 1;
+    const st = cur ? 'cur' : ok ? 'ok' : un ? 'open' : 'lock', tag = un ? 'a' : 'span';
+    return `<${tag} class="cell ${st}" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}${cur ? ' aria-current="step"' : ''}>
+      <span class="cc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}${TYPEIC[l.type] ? `<u class="ti">${TYPEIC[l.type]}</u>` : ''}</span><span class="cs">${ok && r && r.stars ? stars(r.stars) : ''}</span><span class="cl">${esc(l.title)}</span></${tag}>`;
+  }).join('');
   const road = c.stages.map((sg, si) => {
-    const col = PAL[si % PAL.length], n = sg.lessons.length, H = 70 + n * 96;
-    const pts = sg.lessons.map((l, i) => [50 + Math.sin(i * 0.9) * 30, 52 + i * 96]);
-    const path = k => pts.slice(0, k).map((q, i) => { if (!i) return `M${q[0]} ${q[1]}`; const o = pts[i - 1], m = (o[1] + q[1]) / 2; return `C${o[0]} ${m} ${q[0]} ${m} ${q[0]} ${q[1]}`; }).join(' ');
-    const dn = sg.lessons.filter(l => cleared(c, l.n - 1)).length;
-    const nodes = sg.lessons.map((l, i) => {
-      const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = cleared(c, gi), cur = gi === target.n - 1;
-      const st = cur ? 'cur' : ok ? 'ok' : un ? 'open' : 'lock', tag = un ? 'a' : 'span';
-      return `<${tag} class="node ${st}" style="left:${pts[i][0]}%;top:${pts[i][1]}px" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}>
-        <span class="nc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}${TYPEIC[l.type] ? `<u class="ti">${TYPEIC[l.type]}</u>` : ''}</span>${ok && r && r.stars ? `<span class="nst">${stars(r.stars)}</span>` : ''}<span class="nl">${esc(l.title)}</span>${cur ? `<span class="here">${t('you_here')}</span>` : ''}</${tag}>`;
-    }).join('');
-    const prog = path(Math.min(n, dn + 1));
+    const col = PAL[si % PAL.length], n = sg.lessons.length, dn = sg.lessons.filter(l => cleared(c, l.n - 1)).length;
     const open = sg.lessons.some(l => l.n - 1 === target.n - 1) || (dn > 0 && dn < n);
     return `<details class="stage ${dn === n ? 'fin' : ''}" style="--sc:${col}" ${open ? 'open' : ''}><summary><header><span class="sb">${dn === n ? CHECK : si + 1}</span><div><h3>${esc(sg.title)}</h3><p>${esc(sg.desc)}</p><i class="sbar"><u style="width:${Math.round(dn / n * 100)}%"></u></i></div><em>${dn}/${n}</em><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></header></summary>
-      <div class="path" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path class="p0" d="${path(n)}"/>${dn ? `<path class="p1" d="${prog}"/>` : ''}</svg>${nodes}</div></details>`;
+      <div class="lgrid">${cells(sg)}</div></details>`;
   }).join('');
-  app.innerHTML = `
-    <section class="hero2"><div class="hl"><span class="eyebrow"><i></i>${t('eyebrow')}</span>
+  const go = `<a class="btn pri big" href="#/dars/${lay}/${target.id}"><span>${done ? t('cont') : t('start')}</span><small>${target.n}. ${esc(target.title)}</small></a>`;
+  const hero = ret ? '' : `<section class="hero2"><div class="hl"><span class="eyebrow"><i></i>${t('eyebrow')}</span>
       <h1>${t('h_a')} <span class="gt">${t('h_b')}</span></h1><p>${t('hero_s2')}</p>
-      <div class="cta"><a class="btn pri big" href="#/dars/${lay}/${target.id}">${done ? t('cont') : t('start')} <small>${target.n}. ${esc(target.title)}</small></a>
-      <a class="btn big" href="#/sinov">${t('m_test')}</a></div>
-      <div class="demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div>
-      ${done === c.lessons.length ? `<p class="done">${t('all_done')}</p>` : ''}</div>
+      <div class="cta">${go}<a class="btn big" href="#/sinov">${t('m_test')}</a></div>
+      <div class="demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div></div>
       <div class="hr"><div class="bubble">${hi}</div><div class="mw big">${mascot('idle', 220, 'float')}</div>
-        <span class="fk k1">${L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O\u2018'}</span><span class="fk k2">${L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G\u2018'}</span><span class="fk k3">${L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>
-    ${bento}
-    <div class="toolbar"><button class="btn" id="tb-ol">Mundarija</button><a class="btn" href="#/joylashtirish">Joylashtirish testi</a><a class="btn" href="#/qulaylik">Qulaylik</a></div>
-    <h2 class="sec">${t('layout_t')}</h2><div class="segs">${seg}</div>
-    <div class="chips ulang">${LANGS.map(([v, l]) => `<button class="chip ${document.documentElement.lang === v ? 'on' : ''}" data-ul="${v}">${l}</button>`).join('')}</div>
-    <h2 class="sec">${t('modes')}</h2><div class="modes">${modes}</div>
-    <h2 class="sec">${t('road')} <small>${t('lessons_n', { a: done, b: c.lessons.length })} · ${t('stars_n', { n: courseState(lay).st })}</small></h2>${road}`;
+        <span class="fk k1">${L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O‘'}</span><span class="fk k2">${L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G‘'}</span><span class="fk k3">${L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>`;
+  const side = `<aside class="side ${ret ? 'ret' : ''}">
+    ${ret ? `<div class="shi"><div class="mw">${mascot('idle', 56)}</div><p>${done === c.lessons.length ? t('all_done') : hi}</p></div>${go}` : ''}
+    <div class="sr">${ring(g.todaySec / goalSec, 48, 6, Math.min(99, Math.floor(g.todaySec / 60)))}<div><b>${t('goal_min', { a: Math.floor(g.todaySec / 60), b: g.goal })}</b><span>${t('daily')}</span></div></div>
+    <div class="sr ${g.streak ? '' : 'off'}"><i class="si">${flame('big')}</i><div><b>${t('day_n', { n: g.streak })}</b><span>${t('streak')}</span></div></div>
+    <a class="sr sl" href="#/daraja"><div class="lv">${g.level}</div><div class="lt"><b>${t(PG.rankKey(g.level))}</b><i class="xb"><u style="width:${xp}%"></u></i><span>${g.xp} / ${xb} XP</span></div></a>
+    <div class="slinks"><a class="btn" href="#/joylashtirish">Joylashtirish testi</a><button class="btn" id="tb-ol">Mundarija</button><a class="btn" href="#/qulaylik">${t('nav_a11y')}</a></div></aside>`;
+  app.innerHTML = `${hero}<div class="hgrid">${side}<div class="hmain">
+    <div class="rhead"><h2 class="sec">${t('road')} <small>${t('lessons_n', { a: done, b: c.lessons.length })} · ${t('stars_n', { n: courseState(lay).st })}</small></h2>
+      <div class="lsel"><button class="chip" id="lsel" aria-haspopup="true" aria-expanded="false" title="${t('layout_t')}">${L.name}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="lmenu" id="lmenu" hidden>${Object.values(LAYOUTS).map(X => `<button class="${X.id === lay ? 'on' : ''}" data-lay="${X.id}"><b>${X.name}</b><span>${X.sub}</span></button>`).join('')}</div></div></div>
+    ${road}</div></div>`;
   app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); home(); });
   $('#tb-ol').onclick = outline;
-  app.querySelectorAll('[data-ul]').forEach(b => b.onclick = () => { Store.setting('lang', b.dataset.ul); applySettings(); home(); });
-  const cur = app.querySelector('.node.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
-  /* yozish namoyishi */
-  const mq = convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script), dm = $('#dm'); let k = 0, hold = 0;
-  const iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
-  cleanup = () => clearInterval(iv);
+  const ls = $('#lsel'), lm = $('#lmenu'), shut = e => { if (!e.target.closest('.lsel')) { lm.hidden = true; ls.setAttribute('aria-expanded', 'false'); } };
+  ls.onclick = () => { lm.hidden = !lm.hidden; ls.setAttribute('aria-expanded', String(!lm.hidden)); };
+  document.addEventListener('click', shut);
+  const cur = app.querySelector('.cell.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
+  /* yozish namoyishi (faqat yangi kelgan odamga) */
+  const dm = $('#dm'); let iv = 0;
+  if (dm) {
+    const mq = convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script); let k = 0, hold = 0;
+    if (S().motion === false) dm.textContent = mq;
+    else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
+  }
+  cleanup = () => { clearInterval(iv); document.removeEventListener('click', shut); };
 }
 
 /* ---------- yozish oynasi uchun umumiy qobiq ---------- */
