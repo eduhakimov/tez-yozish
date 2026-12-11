@@ -1,7 +1,7 @@
 /* Kurs generatori: tugma guruhlaridan (tugma o'rni bo'yicha) har tartib uchun darslar quradi.
    Matn har doim bir xil chiqadi (urug'langan tasodifiy son), shuning uchun natijalarni solishtirish mumkin. */
 import { LAYOUTS, fingerOf, FINGER_NAME, ROW_NAME } from './layouts.js';
-import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, convert } from './words.js';
+import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, ISMLAR, MULOQOT, SANALAR, convert } from './words.js';
 import { EN_WORDS, AC_WORDS, EN_SENT, EN_STORIES, T1_PHRASES, T1_MODELS, T2_LINKERS, T2_THESIS, T2_PARAGRAPHS } from './en-data.js';
 
 function rng(seedStr) {
@@ -190,8 +190,9 @@ export function buildCourse(layoutId) {
 
   // Adashtiriladigan so'zlar (imlosi yaqin so'zlar guruhi)
   if (L.script !== 'en') {
-    const st = { id: 'x', title: "Adashtiriladigan so'zlar", desc: "Yozilishi o'xshash so'zlar: o', g', sh, ch harflariga e'tibor bering.", lessons: [] };
-    const G = [["ot", "o't", "oq", "o'q", "ol", "o'l"], ["bor", "bo'r", "boy", "bo'y", "bol", "bo'l"], ["qul", "qo'l", "qo'y", "quy", "qon", "qor"], ["top", "to'p", "tor", "to'r", "toy", "to'y"], ["kul", "ko'l", "ko'z", "ko'r", "ko'k", "kun"], ["shahar", "sahar", "choy", "soy", "chin", "sin"], ["ong", "o'ng", "ang", "dono", "dona", "do'st"], ["sirka", "shirka", "sho'r", "so'z", "sho'x", "sox"]];
+    const st = { id: 'x', title: "Adashtiriladigan so'zlar", desc: "Yozilishi o'xshash so'zlar: o', g', sh, ch, q, x, h harflari va tutuq belgisiga e'tibor bering.", lessons: [] };
+    const G = [["ot", "o't", "oq", "o'q", "ol", "o'l"], ["bor", "bo'r", "boy", "bo'y", "bol", "bo'l"], ["qul", "qo'l", "qo'y", "quy", "qon", "qor"], ["top", "to'p", "tor", "to'r", "toy", "to'y"], ["kul", "ko'l", "ko'z", "ko'r", "ko'k", "kun"], ["shahar", "sahar", "choy", "soy", "chin", "sin"], ["tong", "to'ng", "do'ng", "dong", "o'ng", "ong"], ["sho'r", "so'r", "so'z", "soz", "shox", "sho'x"],
+      ["bosh", "bo'sh", "bog'", "bo'g'", "bush", "boq"], ["qish", "qosh", "qo'sh", "qush", "qiz", "qizil"], ["tosh", "tush", "tish", "to'sh", "tuz", "tez"], ["gul", "gap", "g'or", "g'oz", "g'alla", "galla"], ["xat", "xato", "xona", "xon", "hol", "hayot"], ["haq", "qal'a", "qalam", "kalla", "qalb", "kalit"], ["sher", "she'r", "shoh", "shod", "shar", "shu"], ["ma'no", "ta'lim", "san'at", "she'r", "e'lon", "sa'y"], ["yosh", "yoz", "yoq", "yo'q", "yo'l", "yor"], ["chin", "chiq", "chek", "chap", "chop", "chet"], ["jon", "jo'n", "joy", "jim", "jang", "jar"], ["uzun", "uzum", "uzoq", "o'zi", "o'zga", "o'zan"], ["olma", "olim", "o'lim", "olov", "o'lan", "o'lka"], ["oy", "o'y", "oyna", "oyoq", "uy", "ey"]];
     G.forEach((g, i) => {
       const r = rng(layoutId + 'x' + i), ws = g.map(w => sanitize(L, convert(w, L.script))).filter(w => w && [...w].every(c => L.char[c])), out = [];
       for (let k = 0; k < 4; k++) out.push(...ws.slice().sort(() => r() - 0.5));
@@ -204,16 +205,19 @@ export function buildCourse(layoutId) {
   if (L.script !== 'en') {
     const st = { id: 'q', title: "Qo'shimchalar va juftliklar", desc: "O'zbek tilida tez-tez uchraydigan qo'shimchalar: lar, dan, ning, lik, siz...", lessons: [] };
     const base = pool(L).filter(w => w.length >= 3 && w.length <= 6);
-    const SUF = [['lar', 'dan'], ['ning', 'ni'], ['lik', 'siz'], ['chi', 'roq'], ['imiz', 'ingiz'], ['gan', 'moq']];
-    SUF.forEach((pair, i) => {
+    const SUF = [['lar', 'dan'], ['ning', 'ni'], ['lik', 'siz'], ['chi', 'roq'], ['imiz', 'ingiz'], ['gan', 'moq'], ['da', 'ga'], ['dagi', 'gacha'], ['lari', 'larni'], ['kor', 'xona'], ['ish', 'ma'], ['gina', 'day']];
+    const addSuf = (pair, i) => {
+      const qid = i < 6 ? 'q' + (i + 1) : 'q' + (i + 2); // q7 raqami digraf darsiga band: eski natijalar saqlanadi
       const suf = pair.map(x => sanitize(L, convert(x, L.script))), r = rng(layoutId + 'q' + i), o = [];
       for (let k = 0; k < 16; k++) { const w = pick(r, base), sx = pick(r, suf); if (!w.endsWith(sx)) o.push(w + sx); }
-      mk(st, 'q' + (i + 1), 'Qo\'shimcha: ' + suf.join(', '), 'words', 'text', o.join(' '), 18 + i * 2);
-    });
+      mk(st, qid, 'Qo\'shimcha: ' + suf.join(', '), 'words', 'text', o.join(' '), 18 + Math.min(i, 8) * 2);
+    };
+    SUF.slice(0, 6).forEach(addSuf);
     const DI = ['sh', 'ch', 'ng', "o'", "g'"].map(x => sanitize(L, convert(x, L.script)));
     const rd = rng(layoutId + 'qd'), wd = pool(L).filter(w => DI.some(d => d && w.includes(d))), o2 = [];
     for (let k = 0; k < 18 && wd.length; k++) o2.push(pick(rd, wd));
     if (o2.length) mk(st, 'q7', "Sh, ch, ng, o', g' juftliklari", 'words', 'text', o2.join(' '), 22);
+    SUF.slice(6).forEach((pair, k) => addSuf(pair, k + 6));
     stages.push(st);
   }
 
@@ -239,6 +243,12 @@ export function buildCourse(layoutId) {
     if (L.script !== 'en') chunk(SRC.mq, 3).forEach((a, i) => mk(st, `m1${i + 1}`, `Maqollar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 18 + i));
     chunk(SRC.gp, 5).forEach((a, i) => mk(st, `m2${i + 1}`, `Gaplar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 20 + i * 2));
     SRC.hk.forEach((h, i) => mk(st, `m3${i + 1}`, `Hikoya ${i + 1}`, 'text', 'text', sanitize(L, convert(h, L.script)), 24 + i * 2));
+    if (L.script !== 'en') {
+      const ex = (a, i, title) => mk(st, `m4${i}`, title, 'text', 'text', sanitize(L, convert(a, L.script)), 22 + i * 2);
+      ex(ISMLAR.join(' '), 1, 'Ism va joy nomlari');
+      ex(MULOQOT.join(' '), 2, 'Kundalik muloqot');
+      ex(SANALAR.join(' '), 3, 'Oylar, kunlar va fasllar');
+    }
     stages.push(st);
   }
 
