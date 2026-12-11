@@ -1,4 +1,4 @@
-import { LAYOUTS, FINGER_NAME, ROW_NAME, fingerOf } from './layouts.js';
+import { LAYOUTS, ROWS, FINGER_NAME, ROW_NAME, fingerOf } from './layouts.js';
 import { buildCourse, testText, sanitize, dynamicText } from './curriculum.js';
 import { guideArt, pts, statsHTML, wireStats as wireStats, playbackHTML, runPlayback, certSVG, downloadCert, certLevel, speak, feedbackHTML, wireFeedback, a11yHTML, applyA11y } from './pro.js';
 import { analyze, starsFor, isPerfect, minAccFor } from './engine.js';
@@ -93,56 +93,93 @@ const ICON = {
   free: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z"/></svg>',
   stats: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>'
 };
+const LTYPE = l => l.type === 'guide' ? "Ko'rsatma" : l.type === 'game' ? "O'yin" : l.dynamic ? 'Moslashuvchan mashq' : l.intro ? 'Yangi tugmalar' : l.test ? 'Sinov' : l.view === 'cards' ? 'Mashq' : 'Matn';
+/* Klaviatura xaritasi: o'rganilgan, keyingi va qiyin tugmalar */
+function keyMap(lay, c, target) {
+  const L = LAYOUTS[lay], learned = new Set(), all = new Set();
+  c.lessons.forEach((l, i) => { if (!l.intro) return; l.intro.forEach(k => all.add(k)); if (cleared(c, i)) l.intro.forEach(k => learned.add(k)); });
+  const nl = c.lessons.slice(target.n - 1).find(l => l.intro && !l.intro.every(k => learned.has(k)));
+  const next = new Set(nl ? nl.intro : []);
+  const weak = new Set(Object.entries(Store.data.keys[lay] || {}).filter(([ch, o]) => o.n >= 8 && o.e / o.n >= .12 && L.char[ch]).sort((a, b) => b[1].e / b[1].n - a[1].e / a[1].n).slice(0, 5).map(([ch]) => L.char[ch].code));
+  const rows = ROWS.map((row, r) => `<div class="hk-r r${r}">${row.map(k => { const ch = (L.map[k] || [''])[0]; return `<i class="hk ${next.has(k) ? 'nx' : weak.has(k) ? 'wk' : learned.has(k) ? 'on' : ''}" data-c="${k}">${esc(isLetterCh(ch) ? ch.toUpperCase() : ch)}</i>`; }).join('')}</div>`).join('');
+  return { html: `<div class="hk-b">${rows}<div class="hk-r r4"><i class="hk sp ${learned.size ? 'on' : ''}" data-c="Space"></i></div></div>`, learned: learned.size, total: all.size, next: nl, weak: weak.size };
+}
 function home() {
-  const lay = S().layout, { c, p, done, nextIdx } = courseState(lay), L = LAYOUTS[lay];
-  const last = Store.data.last;
-  let target = nextIdx >= 0 ? c.lessons[nextIdx] : c.lessons[c.lessons.length - 1];
+  const lay = S().layout, { c, p, done, st: starSum, nextIdx } = courseState(lay), L = LAYOUTS[lay];
+  const last = Store.data.last, total = c.lessons.length;
+  let target = nextIdx >= 0 ? c.lessons[nextIdx] : c.lessons[total - 1];
   if (last && last.layout === lay && last.lesson && c.byId[last.lesson] && nextIdx >= 0) { const li = c.lessons.indexOf(c.byId[last.lesson]); if (li > nextIdx && isUnlocked(c, li)) target = c.byId[last.lesson]; }
-  const g = PG.state(), [xa, xb] = PG.levelSpan(g.level), goalSec = g.goal * 60;
-  const hi = t(g.todaySec >= goalSec ? 'hi3' : g.streak && !g.todaySec ? 'hi2' : !done ? 'hi1' : 'hi4');
-  const ret = done > 0, xp = Math.round((g.xp - xa) / (xb - xa) * 100);
-  const cells = sg => sg.lessons.map(l => {
-    const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = cleared(c, gi), cur = gi === target.n - 1;
+  const g = PG.state(), [xa, xb] = PG.levelSpan(g.level), goalSec = g.goal * 60, tmin = Math.floor(g.todaySec / 60);
+  const hi = done === total ? t('all_done') : t(g.todaySec >= goalSec ? 'hi3' : g.streak && !g.todaySec ? 'hi2' : !done ? 'hi1' : 'hi4');
+  const ret = done > 0, xp = Math.round((g.xp - xa) / (xb - xa) * 100), pct = Math.round(done / total * 100);
+  const tsi = Math.max(0, c.stages.findIndex(s => s.id === target.stage)), tst = c.stages[tsi];
+  const km = keyMap(lay, c, target);
+  /* --- 1. asosiy blok: keyingi qadam + klaviatura xaritasi --- */
+  const meta = [LTYPE(target), target.goal ? `Maqsad: ${target.goal} so'z/daq` : '', target.text ? `${[...target.text].length} belgi` : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
+  const hero = `<section class="hx-hero"><div class="hx-hl">
+      <div class="hx-hi"><span class="mw">${mascot('idle', 40)}</span><span>${hi}</span></div>
+      ${ret ? `<p class="hx-kick">Keyingi dars · ${tsi + 1}-bosqich: ${esc(tst.title)}</p><h1 class="hx-t">${target.n}. ${esc(target.title)}</h1><div class="hx-meta">${meta}</div>`
+        : `<h1 class="hx-t big">${t('h_a')} <span class="gt">${t('h_b')}</span></h1><p class="hx-sub">${t('hero_s2')}</p>`}
+      <div class="hx-cta"><a class="btn pri big" href="#/dars/${lay}/${target.id}"><span>${done ? t('cont') : t('start')}</span>${ret ? '' : `<small>${target.n}. ${esc(target.title)}</small>`}</a><a class="btn big" href="#/sinov">${t('m_test')}</a></div>
+      ${ret ? '' : `<a class="hx-link" href="#/joylashtirish">Yozishni bilasizmi? Joylashtirish testi darajangizga mos darsni ochadi →</a>`}
+      <div class="hx-cp"><div><span>Kurs bo'yicha</span><b>${t('lessons_n', { a: done, b: total })} · ${pct}%</b></div><i class="hx-bar"><u style="width:${pct}%"></u></i></div>
+    </div>
+    <div class="hx-kb"><div class="hx-kh"><b>Klaviatura xaritasi</b><span>${km.learned} / ${km.total} tugma</span></div>
+      ${ret ? '' : `<div class="hx-demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div>`}
+      ${km.html}
+      <div class="hx-lg0"><span><i class="hk on"></i>O'rganilgan</span><span><i class="hk nx"></i>Keyingi</span>${km.weak ? `<span><i class="hk wk"></i>Qiyin</span>` : ''}</div>
+    </div></section>`;
+  /* --- 2. ko'rsatkichlar --- */
+  const days = Store.data.gm.days || {}, wk = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return `<i class="${days[PG.dayKey(d)] > 0 ? 'on' : ''} ${i === 6 ? 'td' : ''}" title="${PG.dayKey(d)}">${['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][d.getDay()]}</i>`; }).join('');
+  const hs = Store.data.history.slice(-10), avgAcc = hs.length ? Math.round(hs.reduce((a, h) => a + (h.acc || 0), 0) / hs.length) : 0;
+  const left = Math.max(0, g.goal - tmin);
+  const statsRow = `<section class="hx-stats">
+    <div class="hx-s">${ring(g.todaySec / goalSec, 52, 6, tmin >= g.goal ? '✓' : Math.min(99, tmin))}<div><span>${t('daily')}</span><b>${t('goal_min', { a: tmin, b: g.goal })}</b><small>${left ? `Yana ${left} daqiqa` : 'Bugungi maqsad bajarildi'}</small></div></div>
+    <a class="hx-s ${g.streak ? '' : 'off'}" href="#/natija"><i class="hx-si">${flame('big')}</i><div><span>${t('streak')}</span><b>${t('day_n', { n: g.streak })}</b><div class="hx-wk">${wk}</div></div></a>
+    <a class="hx-s" href="#/daraja"><div class="lv">${g.level}</div><div><span>${t('lvl_n', { n: g.level })}</span><b>${t(PG.rankKey(g.level))}</b><i class="hx-bar"><u style="width:${xp}%"></u></i><small>${g.xp} / ${xb} XP</small></div></a>
+    <a class="hx-s" href="#/natija"><div class="hx-wv">${g.best ? fmt(g.best) : '—'}</div><div><span>Eng yaxshi tezlik</span><b>${g.best ? "so'z/daq" : "Hali o'lchanmagan"}</b><small>${hs.length ? `O'rtacha aniqlik ${avgAcc}%` : 'Birinchi darsdan keyin chiqadi'}</small></div></a></section>`;
+  /* --- 3. darslar: bosqichlar ro'yxati + tanlangan bosqich --- */
+  const sdone = sg => sg.lessons.filter(l => cleared(c, l.n - 1)).length;
+  const rail = c.stages.map((sg, si) => { const n = sg.lessons.length, dn = sdone(sg);
+    return `<button type="button" class="hx-ri ${dn === n ? 'fin' : ''}" data-si="${si}" style="--sc:${PAL[si % PAL.length]}"><span class="hx-rb">${dn === n ? CHECK : si + 1}</span><span class="hx-rt"><b>${esc(sg.title)}</b><i class="hx-bar"><u style="width:${Math.round(dn / n * 100)}%"></u></i></span><em>${dn}/${n}</em></button>`; }).join('');
+  const tile = l => {
+    const gi = l.n - 1, un = isUnlocked(c, gi), r = p[l.id], ok = cleared(c, gi), cur = l === target;
     const st = cur ? 'cur' : ok ? 'ok' : un ? 'open' : 'lock', tag = un ? 'a' : 'span';
-    return `<${tag} class="cell ${st}" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}${cur ? ' aria-current="step"' : ''}>
-      <span class="cc">${st === 'lock' ? LOCK : ok ? CHECK : l.n}${TYPEIC[l.type] ? `<u class="ti">${TYPEIC[l.type]}</u>` : ''}</span><span class="cs">${ok && r && r.stars ? stars(r.stars) : ''}</span><span class="cl">${esc(l.title)}</span></${tag}>`;
-  }).join('');
-  const road = c.stages.map((sg, si) => {
-    const col = PAL[si % PAL.length], n = sg.lessons.length, dn = sg.lessons.filter(l => cleared(c, l.n - 1)).length;
-    const open = sg.lessons.some(l => l.n - 1 === target.n - 1) || (dn > 0 && dn < n);
-    return `<details class="stage ${dn === n ? 'fin' : ''}" style="--sc:${col}" ${open ? 'open' : ''}><summary><header><span class="sb">${dn === n ? CHECK : si + 1}</span><div><h3>${esc(sg.title)}</h3><p>${esc(sg.desc)}</p><i class="sbar"><u style="width:${Math.round(dn / n * 100)}%"></u></i></div><em>${dn}/${n}</em><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></header></summary>
-      <div class="lgrid">${cells(sg)}</div></details>`;
-  }).join('');
-  const go = `<a class="btn pri big" href="#/dars/${lay}/${target.id}"><span>${done ? t('cont') : t('start')}</span><small>${target.n}. ${esc(target.title)}</small></a>`;
-  const hero = ret ? '' : `<section class="hero2"><div class="hl"><span class="eyebrow"><i></i>${t('eyebrow')}</span>
-      <h1>${t('h_a')} <span class="gt">${t('h_b')}</span></h1><p>${t('hero_s2')}</p>
-      <div class="cta">${go}<a class="btn big" href="#/sinov">${t('m_test')}</a></div>
-      <div class="demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div></div>
-      <div class="hr"><div class="bubble">${hi}</div><div class="mw big">${mascot('idle', 220, 'float')}</div>
-        <span class="fk k1">${L.script === 'en' ? 'T1' : L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O‘'}</span><span class="fk k2">${L.script === 'en' ? 'T2' : L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G‘'}</span><span class="fk k3">${L.script === 'en' ? 'Aa' : L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>`;
-  const side = `<aside class="side ${ret ? 'ret' : ''}">
-    ${ret ? `<div class="shi"><div class="mw">${mascot('idle', 56)}</div><p>${done === c.lessons.length ? t('all_done') : hi}</p></div>${go}` : ''}
-    <div class="sr">${ring(g.todaySec / goalSec, 48, 6, Math.min(99, Math.floor(g.todaySec / 60)))}<div><b>${t('goal_min', { a: Math.floor(g.todaySec / 60), b: g.goal })}</b><span>${t('daily')}</span></div></div>
-    <div class="sr ${g.streak ? '' : 'off'}"><i class="si">${flame('big')}</i><div><b>${t('day_n', { n: g.streak })}</b><span>${t('streak')}</span></div></div>
-    <a class="sr sl" href="#/daraja"><div class="lv">${g.level}</div><div class="lt"><b>${t(PG.rankKey(g.level))}</b><i class="xb"><u style="width:${xp}%"></u></i><span>${g.xp} / ${xb} XP</span></div></a>
-    <div class="slinks"><a class="btn" href="#/joylashtirish">Joylashtirish testi</a><button class="btn" id="tb-ol">Mundarija</button><a class="btn" href="#/qulaylik">${t('nav_a11y')}</a></div></aside>`;
-  app.innerHTML = `${hero}<div class="hgrid">${side}<div class="hmain">
-    <div class="rhead"><h2 class="sec">${t('road')} <small>${t('lessons_n', { a: done, b: c.lessons.length })} · ${t('stars_n', { n: courseState(lay).st })}</small></h2>
+    const sub = ok && r && r.stars ? `<span class="hx-st">${stars(r.stars)}</span>${r.wpm ? `<i>${Math.round(r.wpm)} so'z/daq</i>` : ''}` : cur ? `<i class="hx-here">${t('you_here')}</i>` : `<i>${l.goal ? `Maqsad: ${l.goal} so'z/daq` : LTYPE(l)}</i>`;
+    return `<${tag} class="hx-ls ${st}" ${un ? `href="#/dars/${lay}/${l.id}"` : `title="${t('locked')}"`}${cur ? ' aria-current="step"' : ''}><span class="hx-n">${st === 'lock' ? LOCK : ok && !cur ? CHECK : l.n}</span><span class="hx-lb"><b>${esc(l.title)}</b><small>${sub}</small></span></${tag}>`;
+  };
+  const drawStage = si => {
+    const sg = c.stages[si], n = sg.lessons.length, dn = sdone(sg), det = $('#hx-det');
+    const ss = sg.lessons.reduce((a, l) => a + ((p[l.id] || {}).stars || 0), 0), goals = sg.lessons.map(l => l.goal).filter(Boolean);
+    det.style.setProperty('--sc', PAL[si % PAL.length]);
+    det.innerHTML = `<header class="hx-dh"><span class="hx-db">${dn === n ? CHECK : si + 1}</span><div class="hx-dt"><h3>${esc(sg.title)}</h3><p>${esc(sg.desc)}</p></div>
+        <div class="hx-dm"><div><b>${dn}/${n}</b><span>dars</span></div><div><b>${ss}</b><span>yulduz</span></div>${goals.length ? `<div><b>${Math.max(...goals)}</b><span>so'z/daq</span></div>` : ''}</div></header>
+      <i class="hx-bar"><u style="width:${Math.round(dn / n * 100)}%"></u></i><div class="hx-lg">${sg.lessons.map(tile).join('')}</div>`;
+    app.querySelectorAll('.hx-ri').forEach((b, i) => { b.classList.toggle('on', i === si); b.setAttribute('aria-pressed', String(i === si)); });
+  };
+  const course = `<section class="hx-course"><div class="hx-ch"><div><h2>Darslar</h2><p>${c.stages.length} bosqich · ${t('lessons_n', { a: done, b: total })} · ${t('stars_n', { n: starSum })}</p></div>
       <div class="lsel"><button class="chip" id="lsel" aria-haspopup="true" aria-expanded="false" title="${t('layout_t')}">${L.name}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="lmenu" id="lmenu" hidden>${Object.values(LAYOUTS).map(X => `<button class="${X.id === lay ? 'on' : ''}" data-lay="${X.id}"><b>${X.name}</b><span>${X.sub}</span></button>`).join('')}</div></div></div>
-    ${road}</div></div>`;
-  app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); home(); });
-  $('#tb-ol').onclick = outline;
+    <div class="hx-cg"><nav class="hx-rail" aria-label="Bosqichlar">${rail}</nav><div class="hx-det" id="hx-det"></div></div></section>`;
+  /* --- 4. boshqa mashq turlari --- */
+  const modes = `<section class="hx-modes">${[['#/sinov', ICON.test, t('m_test'), t('m_test_d')], ['#/oyin', ICONG(), t('m_game'), t('m_game_d')], ['#/erkin', ICON.free, t('m_free'), t('m_free_d')], ['#/ielts', '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"/></svg>', t('nav_ielts'), 'Inglizcha IELTS Writing matnlari bilan mashq']]
+    .map(([h, ic, a, b]) => `<a class="hx-m" href="${h}"><i>${ic}</i><div><b>${a}</b><span>${b}</span></div></a>`).join('')}</section>
+    <p class="hx-foot">${ret ? `<a href="#/joylashtirish">Joylashtirish testi</a>` : ''}<a href="#/qulaylik">${t('nav_a11y')}</a><a href="#/sozlama">${t('nav_set')}</a></p>`;
+  app.innerHTML = `<div class="hx">${hero}${statsRow}${course}${modes}</div>`;
+  drawStage(tsi);
+  app.querySelectorAll('.hx-ri').forEach(b => b.onclick = () => { drawStage(+b.dataset.si); if (matchMedia('(max-width:959px)').matches) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+  { const on = app.querySelector('.hx-ri.on'), rl = app.querySelector('.hx-rail'); if (on && rl) { rl.scrollLeft += on.getBoundingClientRect().left - rl.getBoundingClientRect().left - 4; } }
+  app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); leave(); home(); });
   const ls = $('#lsel'), lm = $('#lmenu'), shut = e => { if (!e.target.closest('.lsel')) { lm.hidden = true; ls.setAttribute('aria-expanded', 'false'); } };
   ls.onclick = () => { lm.hidden = !lm.hidden; ls.setAttribute('aria-expanded', String(!lm.hidden)); };
   document.addEventListener('click', shut);
-  const cur = app.querySelector('.cell.cur'); if (cur && Store.data.last.lesson) setTimeout(() => cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
-  /* yozish namoyishi (faqat yangi kelgan odamga) */
+  /* yozish namoyishi (faqat yangi kelgan odamga): matn yoziladi, xaritada tugma yonadi */
   const dm = $('#dm'); let iv = 0;
   if (dm) {
     const mq = L.script === 'en' ? 'The graph illustrates a steady rise in sales.' : convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script); let k = 0, hold = 0;
+    const flash = ch => { const o = L.char[ch] || L.char[ch.toLowerCase()], el = o && app.querySelector(`.hk[data-c="${o.code}"]`); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 220); } };
     if (S().motion === false) dm.textContent = mq;
-    else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
+    else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 16; k = 0; } dm.textContent = mq.slice(0, k); if (k) flash(mq[k - 1]); }, 110);
   }
   const stopCy = startCyber(document.body, S().motion !== false);
   cleanup = () => { clearInterval(iv); stopCy(); document.removeEventListener('click', shut); };
@@ -447,18 +484,6 @@ function certDialog(c, fresh) {
   };
   const saveCert = () => { const L = Store.data.certs = Store.data.certs || []; if (!L.find(x => x.at === c.at)) L.push(c); Store.save(); };
   document.body.appendChild(o); render();
-}
-
-/* ---------- Mundarija (Outline) ---------- */
-function outline() {
-  const lay = S().layout, { c, done } = courseState(lay);
-  const o = document.createElement('div'); o.className = 'modal in';
-  o.innerHTML = `<div class="card-res outl"><div class="oh"><h3>Mundarija</h3><button class="btn" id="ox">✕</button></div>
-    <ol>${c.stages.map((sg, i) => { const n = sg.lessons.length, d = sg.lessons.filter(l => passedL(lay, l) || l.n - 1 <= placedOf(lay)).length, goals = sg.lessons.map(l => l.goal).filter(Boolean), g = goals.length ? Math.max(...goals) : 0;
-      return `<li><button data-st="${sg.id}"><b>${i + 1}</b><div><strong>${esc(sg.title)}</strong><span>${esc(sg.desc)}</span></div><em>${d}/${n}${g ? ` · maqsad ${g} so'z/daq` : ''}</em></button></li>`; }).join('')}</ol></div>`;
-  document.body.appendChild(o);
-  o.querySelector('#ox').onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
-  o.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { o.remove(); const el = app.querySelectorAll('details.stage')[c.stages.findIndex(x => x.id === b.dataset.st)]; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 }
 
 /* ---------- joylashtirish testi ---------- */
