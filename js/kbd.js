@@ -45,54 +45,52 @@ export function renderKeyboard(el, layoutId) {
    Shakllar tugmalarning haqiqiy joyidan hisoblanadi (rasm fayli yo'q).
    Holatlar: on = navbatdagi barmoq, hold = ushlab turadigan barmoq (Shift), dn = hozir bosilgan, anc = langar. */
 const HOME = { lp: 'KeyA', lr: 'KeyS', lm: 'KeyD', li: 'KeyF', ri: 'KeyJ', rm: 'KeyK', rr: 'KeyL', rp: 'Semicolon' };
-/* asos eni, uzunlik, asosning tashqariga siljishi, uch eni (tugma qadami birligida).
-   Kaft keng, barmoqlar uchiga qarab yaqinlashadi: qo'lga tepadan, bilak tomondan qaralgandek. */
-const FSHAPE = { p: [.88, 2.02, 1.2, .7], r: [1.0, 2.5, 1.04, .8], m: [1.04, 2.66, .9, .84], i: [1.04, 2.5, .74, .84] };
+/* asos eni, uch eni, uzunlik (tugma qadami birligida); LEAN: qo'l ichkariga qiyaligi */
+const FSHAPE = { p: [.8, .68, 1.78], r: [.9, .76, 2.2], m: [.93, .8, 2.36], i: [.92, .8, 2.16] };
+const LEAN = .16;
 const HSET = { l: ['lp', 'lr', 'lm', 'li'], r: ['rp', 'rr', 'rm', 'ri'] };          // tashqi barmoqdan ichkiga
 const r1 = n => Math.round(n * 10) / 10;
-/* nuqtalar orqali silliq egri chiziq (Catmull-Rom) */
-function spline(P) {
-  let d = `M${r1(P[0][0])} ${r1(P[0][1])}`;
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+let HUID = 0;
+/* nuqtalar orqali silliq yopiq egri chiziq (Catmull-Rom) */
+function loop(P) {
+  const n = P.length; let d = `M${r1(P[0][0])} ${r1(P[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
     d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)} ${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)} ${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])} ${r1(p2[1])}`;
   }
-  return d;
+  return d + 'Z';
 }
-/* Barmoq: asosi (a, b), uchi c. O'q chizig'i biroz egilgan, bo'g'imlarda sal qalinlashadi, uchi yumaloq.
-   Qaytaradi: tashqi shakl, bo'g'im chiziqlari va tirnoq. */
-function digit(a, b, c, w, bend, joints) {
-  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1;
-  const q = [(m[0] + c[0]) / 2 + bend * len, (m[1] + c[1]) / 2];
-  /* asos qiya bo'lsa (bosh barmoq), barmoq eni asosning o'qqa tik proyeksiyasidan boshlanadi */
-  const q0 = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1, hb = Math.abs((a[0] - b[0]) * -(q[1] - m[1]) / q0 + (a[1] - b[1]) * (q[0] - m[0]) / q0) / 2;
+/* Barmoq: K bo'g'imdan T tugmagacha. Eni deyarli bir xil, uchiga yaqin sal torayadi, uchi cho'zinchoq yumaloq.
+   Asosi kaft ichiga `back` qadar kirib turadi: kaft bilan birlashib, yaxlit siluet beradi. */
+function digit(K, T, wb, wt, bend, back, joints) {
+  let dx = T[0] - K[0], dy = T[1] - K[1]; const l0 = Math.hypot(dx, dy) || 1; dx /= l0; dy /= l0;
+  const E = [T[0] + dx * wt * .42, T[1] + dy * wt * .42], len = l0 + wt * .42;
+  const Q = [(K[0] + E[0]) / 2 - dy * bend * len, (K[1] + E[1]) / 2 + dx * bend * len];
   const at = t => {
-    const u = 1 - t, x = u * u * m[0] + 2 * t * u * q[0] + t * t * c[0], y = u * u * m[1] + 2 * t * u * q[1] + t * t * c[1];
-    let dx = 2 * u * (q[0] - m[0]) + 2 * t * (c[0] - q[0]), dy = 2 * u * (q[1] - m[1]) + 2 * t * (c[1] - q[1]); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-    let nx = -dy, ny = dx; if (nx * (a[0] - b[0]) + ny * (a[1] - b[1]) < 0) { nx = -nx; ny = -ny; }
-    let hw = hb + (w / 2 - hb) * t; joints.forEach(j => { hw *= 1 + .05 * Math.exp(-(((t - j) / .075) ** 2)); });
-    return { x, y, dx, dy, nx, ny, hw };
+    const u = 1 - t, x = u * u * K[0] + 2 * t * u * Q[0] + t * t * E[0], y = u * u * K[1] + 2 * t * u * Q[1] + t * t * E[1];
+    let tx = 2 * u * (Q[0] - K[0]) + 2 * t * (E[0] - Q[0]), ty = 2 * u * (Q[1] - K[1]) + 2 * t * (E[1] - Q[1]); const l = Math.hypot(tx, ty) || 1;
+    return { x, y, tx: tx / l, ty: ty / l };
   };
-  const t0 = Math.max(.5, 1 - w * .62 / len), A = [a], B = [b];
-  for (let k = 1; k <= 8; k++) {
-    const t = t0 * k / 8, s = at(t), e = Math.min(1, t / .3), g = e * e * (3 - 2 * e), hw = s.hw, dx = s.x - m[0], dy = s.y - m[1];
-    A.push([(a[0] + dx) * (1 - g) + (s.x + s.nx * hw) * g, (a[1] + dy) * (1 - g) + (s.y + s.ny * hw) * g]); B.push([(b[0] + dx) * (1 - g) + (s.x - s.nx * hw) * g, (b[1] + dy) * (1 - g) + (s.y - s.ny * hw) * g]);
-  }
-  const e0 = at(t0);
-  for (let k = 1; k <= 5; k++) {
-    const f = k * Math.PI / 12, t = t0 + (1 - t0) * Math.sin(f), s = at(t), hw = e0.hw * Math.cos(f);
-    A.push([s.x + s.nx * hw, s.y + s.ny * hw]); B.push([s.x - s.nx * hw, s.y - s.ny * hw]);
-  }
-  const tip = at(1), all = A.concat([[tip.x, tip.y]], B.reverse());
-  let cr = '';
-  joints.forEach(j => { const s = at(j), k = s.hw * .6; cr += `M${r1(s.x + s.nx * k)} ${r1(s.y + s.ny * k)}Q${r1(s.x + s.dx * w * .07)} ${r1(s.y + s.dy * w * .07)} ${r1(s.x - s.nx * k)} ${r1(s.y - s.ny * k)}`; });
-  const n = e0.hw * .62, P = (f, g) => `${r1(e0.x + e0.dx * w * f + e0.nx * n * g)} ${r1(e0.y + e0.dy * w * f + e0.ny * n * g)}`;
-  const nail = `M${P(-.3, 1)}L${P(.06, 1)}C${P(.33, 1)} ${P(.33, -1)} ${P(.06, -1)}L${P(-.3, -1)}Q${P(-.36, 0)} ${P(-.3, 1)}`;
-  return { d: spline(all), cr, nail: joints.length ? nail : '' };
+  const t0 = Math.max(.4, 1 - wt * .62 / len), L = [], R = [];
+  const put = (s, hw, bk) => { L.push([s.x - s.ty * hw - s.tx * bk, s.y + s.tx * hw - s.ty * bk]); R.push([s.x + s.ty * hw - s.tx * bk, s.y - s.tx * hw - s.ty * bk]); };
+  /* bo'g'imlarda barmoq sal yo'g'onlashadi */
+  const hwAt = t => { let w = (wb + (wt - wb) * Math.pow(Math.min(1, t / t0), 1.5)) / 2; joints.forEach(j => { w *= 1 + .055 * Math.exp(-(((t - j) / .07) ** 2)); }); return w; };
+  put(at(0), wb / 2, back);
+  for (let k = 0; k <= 14; k++) { const t = t0 * k / 14; put(at(t), hwAt(t), 0); }
+  for (let k = 1; k <= 6; k++) { const f = k * Math.PI / 14; put(at(t0 + (1 - t0) * Math.sin(f)), hwAt(t0) * Math.cos(f), 0); }
+  const tip = at(1);
+  /* bo'g'im burmalari: o'rta bo'g'imda ikki yoy (linza), uchki bo'g'imda bitta */
+  let dt = '';
+  const arc = (j, k, c) => { const q = at(j), w = hwAt(j) * k; dt += `M${r1(q.x - q.ty * w)} ${r1(q.y + q.tx * w)}Q${r1(q.x + q.tx * c)} ${r1(q.y + q.ty * c)} ${r1(q.x + q.ty * w)} ${r1(q.y - q.tx * w)}`; };
+  joints.forEach((j, n) => { if (n === joints.length - 1) arc(j, .5, wt * .06); else if (n === joints.length - 2) { arc(j, .52, wt * .1); arc(j, .52, -wt * .07); } });
+  /* tirnoq */
+  const e = at(t0), nw = wt * .26, P = (f, g) => `${r1(e.x + e.tx * wt * f - e.ty * nw * g)} ${r1(e.y + e.ty * wt * f + e.tx * nw * g)}`;
+  dt += `M${P(.02, .92)}C${P(.2, 1.1)} ${P(.5, .9)} ${P(.5, 0)}C${P(.5, -.9)} ${P(.2, -1.1)} ${P(.02, -.92)}Q${P(-.1, 0)} ${P(.02, .92)}`;
+  return { d: loop(L.concat([[tip.x, tip.y]], R.reverse())), dt };
 }
 export function renderHands(el, kbdEl) {
   el.innerHTML = '<svg class="hands" aria-hidden="true"></svg>';
-  const svg = el.firstChild;
+  const svg = el.firstChild, uid = ++HUID;
   const st = { fingers: [], hold: '', codes: [], anc: '', dn: {} };
   let G = null, raf = 0, all = [], sig = '';
   const still = () => document.documentElement.dataset.motion === 'off';
@@ -102,46 +100,43 @@ export function renderHands(el, kbdEl) {
     if (kbdEl) kbdEl.querySelectorAll('.key[data-code]').forEach(k => { const r = k.getBoundingClientRect(); keys[k.dataset.code] = [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top, r.width]; });
     if (!wr.width || !keys.KeyA || !keys.KeyA[2]) { G = null; sig = ''; return; }
     const sg = [wr.width, wr.height, keys.KeyA.join(), keys.Space.join()].join('|'); if (sg === sig && G) return; sig = sg;
-    const p = keys.KeyS[0] - keys.KeyA[0], yh = keys.KeyA[1], ys = keys.Space[1];
-    svg.setAttribute('viewBox', `0 0 ${r1(wr.width)} ${r1(wr.height)}`);
+    const p = keys.KeyS[0] - keys.KeyA[0], yh = keys.KeyA[1], ys = keys.Space[1], W = r1(wr.width), Ht = r1(wr.height);
+    svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
     G = { keys, p, hands: {} };
-    let html = '';
+    let defs = '', html = '';
     for (const h of ['l', 'r']) {
       const s = h === 'l' ? 1 : -1, fs = {};
       HSET[h].forEach(f => {
-        const [w, len, sh, wt] = FSHAPE[f[1]], t = keys[HOME[f]], kx = t[0] - s * sh * p, ky = yh + len * p;
-        fs[f] = { bend: -s * .06, joints: [], w: w * p, wt: wt * p, home: [t[0], t[1]], out: [kx - s * w * p / 2, ky], inn: [kx + s * w * p / 2, ky], tip: [t[0], t[1]], to: [t[0], t[1]] };
+        const [wb, wt, len] = FSHAPE[f[1]], t = keys[HOME[f]];
+        fs[f] = { k: [t[0] - s * LEAN * len * p, yh + len * p], wb: wb * p, wt: wt * p, bend: -s * .025, back: .6 * p, joints: [.46, .71], home: [t[0], t[1]], tip: [t[0], t[1]], to: [t[0], t[1]] };
       });
-      const o = fs[HSET[h][0]].out, i = fs[HSET[h][3]].inn, fx = fs[HSET[h][3]].home[0];
-      const P1 = [i[0] + s * .42 * p, i[1] + .8 * p], P2 = [fx + s * .95 * p, yh + 4.7 * p];
-      const Wi = [P2[0] - s * .2 * p, yh + 6.6 * p], Wo = [o[0] - s * .15 * p, yh + 6.6 * p];
-      const cO = [o[0] - s * .4 * p, o[1] + 1.0 * p];
-      const q = a => r1(a[0]) + ' ' + r1(a[1]);
-      let top = 'M' + q(o), webs = '';
-      HSET[h].forEach((f, n) => {
-        top += 'L' + q(fs[f].inn);
-        const nx = HSET[h][n + 1]; if (!nx) return;
-        top += 'L' + q(fs[nx].out);
-        webs += `M${q(fs[f].inn)}Q${r1((fs[f].inn[0] + fs[nx].out[0]) / 2)} ${r1(Math.max(fs[f].inn[1], fs[nx].out[1]) + .04 * p)} ${q(fs[nx].out)}`;
-      });
-      const web = `Q${r1(i[0] + s * .02 * p)} ${r1(i[1] + .5 * p)} ${q(P1)}`;
-      const fill = `${top}${web}L${q(P2)}L${q(Wi)}L${q(Wo)}Q${q(cO)} ${q(o)}Z`;
-      const line = `M${q(o)}Q${q(cO)} ${q(Wo)}M${q(P2)}L${q(Wi)}M${q(i)}${web}${webs}`;
-      const th = { bend: s * .1, joints: [], w: 1.5 * p, wt: .84 * p, home: [fx + s * .6 * p, ys + .08 * p], out: P1, inn: P2 };
+      const [Pk, Rg, Md, Ix] = HSET[h].map(f => fs[f]);
+      const web = (a, b) => [(a.k[0] + s * a.wb / 2 + b.k[0] - s * b.wb / 2) / 2, (a.k[1] + b.k[1]) / 2 + .04 * p];
+      const O = [Pk.k[0] - s * (Pk.wb / 2 - .1 * p), Pk.k[1] - .55 * p], Iq = [Ix.k[0] + s * (Ix.wb / 2 - .02 * p), Ix.k[1] - .3 * p];
+      const Tb = [Ix.k[0] + s * .35 * p, yh + 4.55 * p];
+      const palm = loop([O, web(Pk, Rg), web(Rg, Md), web(Md, Ix), Iq,
+        [Ix.k[0] + s * (Ix.wb / 2 + .1 * p), Ix.k[1] + .9 * p], [Tb[0] + s * .55 * p, Tb[1] + .5 * p], [Tb[0] + s * .25 * p, yh + 6.8 * p],
+        [O[0] + s * .4 * p, yh + 6.8 * p], [O[0] - s * .1 * p, O[1] + 3.2 * p], [O[0] - s * .27 * p, O[1] + 1.75 * p]]);
+      /* kaft ustidagi bo'g'im do'ngliklari */
+      const kn = HSET[h].map(f => { const F = fs[f]; return `M${r1(F.k[0] - F.wb * .3)} ${r1(F.k[1] + .3 * p)}Q${r1(F.k[0])} ${r1(F.k[1] + .06 * p)} ${r1(F.k[0] + F.wb * .3)} ${r1(F.k[1] + .3 * p)}`; }).join('');
+      const th = { k: Tb, wb: 1.15 * p, wt: .88 * p, bend: s * .05, back: .9 * p, joints: [.64], home: [Ix.home[0] + s * .95 * p, ys + .05 * p] };
       th.tip = th.home.slice(); th.to = th.home.slice();
       G.hands[h] = { s, fs, th, off: [0, 0], offTo: [0, 0] };
-      const fw = (f, side) => `<g class="fw" data-f="${f}"${side ? ` data-side="${side}"` : ''}><path class="bg"/><path class="fg"/><path class="cr"/><path class="nail"/></g>`;
-      html += `<g class="hd" data-h="${h}"><g class="pm"><path class="palm" d="${fill}"/><path class="ol" d="${line}"/></g>${fw('th', h)}${HSET[h].map(f => fw(f)).join('')}</g>`;
+      const id = `hs${uid}${h}`, fw = f => `<g class="fw" data-f="${f}"><path class="fg"/><path class="dt"/></g>`;
+      defs += `<g id="${id}"><path class="pp" d="${palm}"/><path class="sh" data-f="th"/>${HSET[h].map(f => `<path class="sh" data-f="${f}"/>`).join('')}</g>`
+        + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${Ht}"><use href="#${id}" fill="#fff" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><use href="#${id}" fill="#000"/></mask>`;
+      html += `<g class="hd" data-h="${h}"><use class="body" href="#${id}"/><rect class="line" width="${W}" height="${Ht}" mask="url(#${id}m)"/><path class="dt kn" d="${kn}"/>${fw('th')}${HSET[h].map(fw).join('')}</g>`;
     }
-    const grad = (id, v) => `<linearGradient id="hg-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(${v})" stop-opacity=".5"/><stop offset=".55" style="stop-color:var(${v})" stop-opacity=".3"/><stop offset="1" style="stop-color:var(${v})" stop-opacity="0"/></linearGradient>`;
-    svg.innerHTML = `<defs>${grad('on', '--acc2')}${grad('hold', '--warn')}${grad('anc', '--ok')}</defs>` + html;
+    const grad = (id, v, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(${v})" stop-opacity="${a}"/><stop offset=".5" style="stop-color:var(${v})" stop-opacity="${b}"/><stop offset=".86" style="stop-color:var(${v})" stop-opacity="0"/></linearGradient>`;
+    const pair = (n, v) => grad('hg-' + n, v, .5, .3) + grad('hl-' + n, v, 1, 1);
+    svg.innerHTML = `<defs>${pair('on', '--acc2')}${pair('hold', '--warn')}${pair('anc', '--ok')}${defs}</defs>` + html;
     all = [...svg.querySelectorAll('.fw')];
     for (const h of ['l', 'r']) {
-      const H = G.hands[h], g = svg.querySelector(`.hd[data-h=${h}]`);
-      H.pm = g.querySelector('.pm');
-      const bind = (o, n) => { o.bg = n.querySelector('.bg'); o.path = n.querySelector('.fg'); o.cr = n.querySelector('.cr'); o.nail = n.querySelector('.nail'); };
-      bind(H.th, g.querySelector('.fw[data-f=th]'));
-      HSET[h].forEach(f => bind(H.fs[f], g.querySelector(`.fw[data-f=${f}]`)));
+      const H = G.hands[h], g = svg.querySelector(`.hd[data-h=${h}]`), d = svg.querySelector(`#hs${uid}${h}`);
+      H.pm = d.querySelector('.pp'); H.kn = g.querySelector('.kn');
+      const bind = (o, f) => { o.sh = d.querySelector(`.sh[data-f=${f}]`); o.path = g.querySelector(`.fw[data-f=${f}] .fg`); o.dt = g.querySelector(`.fw[data-f=${f}] .dt`); };
+      bind(H.th, 'th');
+      HSET[h].forEach(f => bind(H.fs[f], f));
     }
     mark(); paint(); aim(true);
   }
@@ -174,15 +169,10 @@ export function renderHands(el, kbdEl) {
     if (!G) return;
     for (const h of ['l', 'r']) {
       const H = G.hands[h], [ox, oy] = H.off;
-      H.pm.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`);
-      const one = (F, ext, taper) => {
-        const a = [F.out[0] + ox, F.out[1] + oy], b = [F.inn[0] + ox, F.inn[1] + oy];
-        const dx = F.tip[0] - (a[0] + b[0]) / 2, dy = F.tip[1] - (a[1] + b[1]) / 2, dl = Math.hypot(dx, dy) || 1;
-        const g = digit(a, b, [F.tip[0] + dx / dl * ext, F.tip[1] + dy / dl * ext], F.wt, F.bend, F.joints);
-        F.path.setAttribute('d', g.d); F.bg.setAttribute('d', g.d); F.cr.setAttribute('d', g.cr); F.nail.setAttribute('d', g.nail);
-      };
-      HSET[h].forEach(f => one(H.fs[f], G.p * .3, .9));
-      one(H.th, G.p * .3, .98);
+      H.pm.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`); H.kn.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`);
+      const one = F => { const g = digit([F.k[0] + ox, F.k[1] + oy], F.tip, F.wb, F.wt, F.bend, F.back, F.joints); F.sh.setAttribute('d', g.d); F.path.setAttribute('d', g.d); F.dt.setAttribute('d', g.dt); };
+      HSET[h].forEach(f => one(H.fs[f]));
+      one(H.th);
     }
   }
   const mark = () => all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!st.hold && f === st.hold); n.classList.toggle('on', st.fingers.includes(f) && f !== st.hold); n.classList.toggle('anc', !!st.anc && f === st.anc); n.classList.toggle('dn', !!st.dn[f]); });
