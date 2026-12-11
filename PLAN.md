@@ -4,7 +4,7 @@ Bu hujjat keyingi ishlarni bajaruvchi (Claude Sonnet yoki odam) uchun yozilgan. 
 
 Asos: 2026-12-11 dagi ko'rik. Sayt 1280×800 va 390×844 o'lchamda suratga olinib ko'rildi (bosh sahifa, ko'rsatma-dars, yozish darsi, natija oynasi, Natijalar, Sozlamalar, Sinov, telefonda dars). O'yinlar, Reyting, Erkin matn, Mundarija, Qulaylik, joylashtirish testi va yorug' mavzu suratda ko'rilmagan: ularni tegishli bosqichda birinchi marta ko'rib chiqing.
 
-**Holat (11.12.2026):** 1.1, 1.2, 2.1, 2.2, 2.3, 2.4 bajarildi (natija oynasi, telefonda ekran tugmalari bilan yozish, telefon sarlavhasi, pastki menyu). M3 (3.1–3.4) va 1.8 ham bajarildi: qaytgan o'quvchiga yon karta ("Davom etish", maqsad, seriya, daraja), yozuv chipi, darslar katakchalar to'rida. M4 (4.1–4.5) va 1.4, 1.5, 1.7, 1.9 ham bajarildi: Sozlamalar olti kartada, Natijalar uch bo'limda. Qolganlari: 1.3, 1.6, 2.5, M5, M6.
+**Holat (11.12.2026):** 1.1, 1.2, 2.1, 2.2, 2.3, 2.4 bajarildi (natija oynasi, telefonda ekran tugmalari bilan yozish, telefon sarlavhasi, pastki menyu). M3 (3.1–3.4) va 1.8 ham bajarildi: qaytgan o'quvchiga yon karta ("Davom etish", maqsad, seriya, daraja), yozuv chipi, darslar katakchalar to'rida. M4 (4.1–4.5) va 1.4, 1.5, 1.7, 1.9 ham bajarildi: Sozlamalar olti kartada, Natijalar uch bo'limda. M5 dan 5.2–5.5 va 1.3 ham bajarildi (ko'rsatma rasmlari, store sinovlari, fokus halqasi, Lighthouse: qulaylik 98, SEO 100). Qolganlari: 1.6, 2.5, 5.1 (shriftlar: egasidan ruxsat kutilmoqda), M6.
 
 ---
 

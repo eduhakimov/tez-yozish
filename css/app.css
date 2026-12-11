@@ -127,7 +127,7 @@ select{width:auto;min-width:200px} option{color:#111}
 .warn{color:var(--warn)!important;font-weight:600}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)} .row label{font-weight:700}
 .sw{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer}
-.sw input{display:none} .sw i{width:44px;height:26px;border-radius:99px;background:var(--surf2);position:relative;transition:.2s;flex:none}
+.sw{position:relative} .sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none} .sw i{width:44px;height:26px;border-radius:99px;background:var(--surf2);position:relative;transition:.2s;flex:none}
 .sw i:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s} .sw input:checked+i{background:var(--grad)} .sw input:checked+i:after{left:21px}
 .muted{color:var(--mut);font-size:14px}
 .spark{width:100%;height:80px;margin:14px 0;background:var(--surf);border-radius:18px;border:1px solid var(--line)} .spark polyline{fill:none;stroke:var(--acc2);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linejoin:round}
@@ -304,7 +304,7 @@ g.stars circle{fill:var(--fg);opacity:.7} :root[data-theme=light] g.stars{opacit
 .scs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
 .scn{position:relative;aspect-ratio:16/10;border-radius:18px;overflow:hidden;border:2px solid var(--line);background:var(--bg);cursor:pointer;padding:0;text-align:left;transition:.2s}
 .scn svg{position:absolute;inset:0;width:100%;height:100%} .scn:hover{transform:translateY(-2px)} .scn.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
-.scn b{position:absolute;left:8px;top:6px;font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);color:var(--on,#fff)} .scn.lk{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
+.scn b{position:absolute;left:8px;top:6px;font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);color:var(--on,#fff)} .scn.lk{filter:grayscale(.8);opacity:.5;cursor:not-allowed}
 .scn.al{background:radial-gradient(60% 70% at 25% 30%,color-mix(in srgb,var(--acc) 45%,transparent),transparent),radial-gradient(60% 70% at 80% 80%,color-mix(in srgb,var(--acc2) 35%,transparent),transparent),var(--bg)}
 
 /* Asosiy saytga qaytish tugmasi */
@@ -555,3 +555,12 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 }
 .panel .hist div{grid-template-columns:90px 1fr 116px 56px 88px 40px} .panel .hist b{white-space:nowrap}
 @media(max-width:700px){.panel .hist div{grid-template-columns:76px minmax(0,1fr) auto 40px;font-size:13px} .panel .hist .ht{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .panel .hist div>:nth-child(n+5){display:none}}
+
+/* ---------- M5: ko'rsatma-dars — yozish asboblari kerak emas ---------- */
+.lw.gl .ltools button:not(#b-rs),.lw.gl #gpop{display:none}
+/* klaviatura bilan yurganda fokus halqasi hamma joyda ko'rinadi */
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.sw input:focus-visible+i{outline:2px solid var(--acc2);outline-offset:2px}
+.cell:focus-visible,.lmenu button:focus-visible,.tabs button:focus-visible{outline-offset:-2px}
+.cap:focus-visible{outline:0}
+.scn.lk{width:auto;height:auto;stroke:none}

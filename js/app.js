@@ -160,7 +160,7 @@ function shell(layoutId, opts) {
     <div class="coach" id="coach"><span class="cb" id="cb"></span><div class="mw">${mascot('idle', 76)}</div></div>
     <div class="live"><div><b id="l-w">0</b><span>${t('wpm')}</span></div><div><b id="l-a">100%</b><span>${t('acc')}</span></div><div><b id="l-e">0</b><span>${t('errs')}</span></div><div><b id="l-t">0:00</b><span>${t('time')}</span></div></div>
     <div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div>
-    ${opts.nav ? `<div class="lnav"><a class="btn ${opts.nav.prev ? '' : 'dis'}" ${opts.nav.prev ? `href="#/dars/${layoutId}/${opts.nav.prev.id}"` : ''}>← Oldingi</a><span>${esc(opts.nav.label || '')}</span><button class="btn" id="b-sk">${opts.nav.next ? "O'tkazish →" : ''}</button></div>` : ''}</div>`;
+    ${opts.nav ? `<div class="lnav"><a class="btn ${opts.nav.prev ? '' : 'dis'}" ${opts.nav.prev ? `href="#/dars/${layoutId}/${opts.nav.prev.id}"` : ''}>← Oldingi</a><span>${esc(opts.nav.label || '')}</span><button class="btn" id="b-sk">${opts.nav.next ? "O'tkazib yuborish →" : ''}</button></div>` : ''}</div>`;
   const kbd = renderKeyboard($('#kbd'), layoutId), hands = renderHands($('#hnd'));
   hands.mode(S().hmode || 'both');
   const lw = $('#lw');
@@ -253,7 +253,7 @@ const isLetterCh = c => /\p{L}/u.test(c);
 
 /* Ko'rsatma-dars: rasmli qadamlar, matn subtitr vazifasini bajaradi */
 function guideLesson(layoutId, ls, T, offs, nav) {
-  $('#area').hidden = true; $('#kbd').hidden = true; $('#hnd').hidden = true; app.querySelector('.live').hidden = true; app.querySelector('.coach').hidden = true;
+  $('#area').hidden = true; $('#kbd').hidden = true; $('#hnd').hidden = true; app.querySelector('.live').hidden = true; app.querySelector('.coach').hidden = true; $('#lw').classList.add('gl');
   let i = 0; const n = ls.steps.length;
   const draw = () => {
     const s = ls.steps[i];
@@ -323,7 +323,7 @@ function test() {
     <div class="fld"><label>Backspace (tuzatish)</label><div class="chips">${opt([[1, 'Ruxsat'], [0, "O'chirilgan (qiyin)"]], testCfg.bs ? 1 : 0, 'b')}</div></div>
     <div class="fld"><label>Matn varianti</label><div class="chips">${opt([[0, 'A'], [1, 'B'], [2, 'C'], [3, 'Har safar yangi']], testCfg.alt, 'v')}</div></div>
     <div class="fld"><label>${t('layout_t')}</label><div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div></div>
-    <p class="muted">Sertifikat: kamida 60 soniya, 95% aniqlik va 20 WPM.</p>
+    <p class="muted">Sertifikat: kamida 60 soniya, 95% aniqlik va 20 so'z/daq.</p>
     <button class="btn pri" id="go">${t('start')}</button></section>`;
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { testCfg.dur = +b.dataset.d; test(); });
   app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { testCfg.kind = b.dataset.k; test(); });
@@ -451,7 +451,7 @@ function outline() {
   const o = document.createElement('div'); o.className = 'modal in';
   o.innerHTML = `<div class="card-res outl"><div class="oh"><h3>Mundarija</h3><button class="btn" id="ox">✕</button></div>
     <ol>${c.stages.map((sg, i) => { const n = sg.lessons.length, d = sg.lessons.filter(l => passedL(lay, l) || l.n - 1 <= placedOf(lay)).length, goals = sg.lessons.map(l => l.goal).filter(Boolean), g = goals.length ? Math.max(...goals) : 0;
-      return `<li><button data-st="${sg.id}"><b>${i + 1}</b><div><strong>${esc(sg.title)}</strong><span>${esc(sg.desc)}</span></div><em>${d}/${n}${g ? ` · maqsad ${g} WPM` : ''}</em></button></li>`; }).join('')}</ol></div>`;
+      return `<li><button data-st="${sg.id}"><b>${i + 1}</b><div><strong>${esc(sg.title)}</strong><span>${esc(sg.desc)}</span></div><em>${d}/${n}${g ? ` · maqsad ${g} so'z/daq` : ''}</em></button></li>`; }).join('')}</ol></div>`;
   document.body.appendChild(o);
   o.querySelector('#ox').onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
   o.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { o.remove(); const el = app.querySelectorAll('details.stage')[c.stages.findIndex(x => x.id === b.dataset.st)]; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
@@ -473,13 +473,13 @@ function placement() {
   const res = [];
   const stepRun = i => runFree(lay, steps[i].text, 0, 'joy', 'Joylashtirish · ' + steps[i].title, '#/joylashtirish', { onDone: (st, sess, modal) => {
     res.push(st);
-    if (i < 2) { const m = modal(`<h2>${steps[i].title} tugadi</h2><div class="res">${metric(st.wpm, 'WPM', 1)}${metric(st.acc, 'Aniqlik', 1, '%')}</div><div class="acts"><button class="btn pri" id="m-rt">Keyingisi</button></div>`); $('#m-rt').onclick = () => { m.remove(); stepRun(i + 1); }; $('.modal .pri').focus(); return; }
+    if (i < 2) { const m = modal(`<h2>${steps[i].title} tugadi</h2><div class="res">${metric(st.wpm, 'Tezlik', 1)}${metric(st.acc, 'Aniqlik', 1, '%')}</div><div class="acts"><button class="btn pri" id="m-rt">Keyingisi</button></div>`); $('#m-rt').onclick = () => { m.remove(); stepRun(i + 1); }; $('.modal .pri').focus(); return; }
     const w = res.reduce((a, x) => a + x.wpm, 0) / 3, a = res.reduce((x, y) => x + y.acc, 0) / 3;
     const at = (id) => c.byId[id] ? c.byId[id].n - 1 : 0;
     let idx = a < 85 ? -1 : w < 10 ? at('hr2') : w < 18 ? at('tr2') : w < 25 ? at('pr2') : w < 32 ? at('w5') : w < 40 ? at('s5') : w < 50 ? at('m1' + 1) + 4 : c.lessons.length - 12;
     idx = Math.max(-1, Math.min(idx, c.lessons.length - 9));
     Store.place(lay, idx);
-    const m = modal(`<div class="rh">${mascot('happy', 96, 'float')}<div><h2>Natija</h2><p class="verdict ok">${idx < 0 ? 'Boshidan boshlaymiz' : `${idx + 1}-darsgacha ochildi`}</p></div></div><div class="res">${metric(w, 'WPM', 1)}${metric(a, 'Aniqlik', 1, '%')}</div><p class="muted">Ochilgan darslar uchun yulduz berilmaydi. Istasangiz ularni o'zingiz ham o'ynashingiz mumkin.</p><div class="acts"><a class="btn pri" href="#/">Darslarga o'tish</a></div>`);
+    const m = modal(`<div class="rh">${mascot('happy', 96, 'float')}<div><h2>Natija</h2><p class="verdict ok">${idx < 0 ? 'Boshidan boshlaymiz' : `${idx + 1}-darsgacha ochildi`}</p></div></div><div class="res">${metric(w, 'Tezlik', 1)}${metric(a, 'Aniqlik', 1, '%')}</div><p class="muted">Ochilgan darslar uchun yulduz berilmaydi. Istasangiz ularni o'zingiz ham o'ynashingiz mumkin.</p><div class="acts"><a class="btn pri" href="#/">Darslarga o'tish</a></div>`);
     $('.modal .pri').classList.add('pri');
   } });
   $('#go').onclick = () => stepRun(0);

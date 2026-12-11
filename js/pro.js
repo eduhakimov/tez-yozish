@@ -14,13 +14,27 @@ export const fmtDate = ts => { const d = new Date(ts); return `${String(d.getDat
 const mins = s => s >= 3600 ? `${Math.floor(s / 3600)} soat ${Math.floor((s % 3600) / 60)} daq` : `${Math.round(s / 60)} daq`;
 
 /* ---------------- ko'rsatma-dars rasmlari (SVG, o'zimiz chizgan) ---------------- */
-const A = (body, extra = '') => `<svg viewBox="0 0 240 150" class="gart" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>${body}${extra}</svg>`;
+const A = (body, extra = '') => `<svg viewBox="0 0 240 150" class="gart" aria-hidden="true"><defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="210" y2="130"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>${body}${extra}</svg>`;
 const L_ = 'fill="none" stroke="url(#gg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+const T_ = 'fill="none" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+const G_ = 'fill="none" stroke="url(#gg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
 const SOFT = 'fill="var(--surf2)" stroke="var(--line)"';
 const ART = {
-  posture: () => A(`<rect x="100" y="98" width="128" height="8" rx="4" ${SOFT}/><rect x="212" y="106" width="6" height="40" ${SOFT}/><path d="M46 100h34M46 100v36" ${L_} opacity=".5"/><circle cx="70" cy="36" r="13" fill="url(#gg)"/><path d="M70 52v46M70 98h32v34M70 66l26 18 22 8" ${L_}/><path d="M100 132h-22" ${L_}/>`),
-  screen: () => A(`<rect x="62" y="22" width="116" height="74" rx="8" ${SOFT}/><rect x="72" y="32" width="96" height="54" rx="4" fill="url(#gg)" opacity=".35"/><path d="M120 96v18M96 116h48" ${L_}/><circle cx="24" cy="60" r="9" fill="url(#gg)"/><path d="M33 60h22" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="4 4"/>`),
-  wrist: () => A(`<rect x="20" y="88" width="200" height="14" rx="7" ${SOFT}/><path d="M46 84q40-44 92-14l40 8" ${L_}/><path d="M178 78l14 6M178 70l16 2M176 62l14-2" ${L_} opacity=".6"/><path d="M64 56l-16 4" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>`),
+  posture: () => A(`<path d="M20 138h200" ${T_} opacity=".45"/>
+    <path d="M132 92h90M212 92v46" ${T_}/><rect x="188" y="34" width="8" height="46" rx="3" ${T_}/><path d="M192 80v12M182 92h20" ${T_}/><rect x="138" y="86" width="34" height="6" rx="3" fill="url(#gg)"/>
+    <path d="M56 58v46h46M80 104v24M62 134h36M80 128v6" ${T_}/>
+    <circle cx="84" cy="34" r="11" fill="var(--surf2)" ${T_.replace('fill="none" ', '')}/><path d="M80 98h40v38h14M80 60l18 24h40" ${T_}/>
+    <path d="M80 50v48" ${G_} stroke-width="5"/><path d="M106 84a8 8 0 0 0-5-7" ${G_} stroke-width="2"/>`),
+  screen: () => A(`<path d="M16 112h208" ${T_} opacity=".45"/>
+    <rect x="140" y="38" width="78" height="54" rx="7" ${T_}/><rect x="148" y="46" width="62" height="38" rx="3" fill="url(#gg)" opacity=".28"/><path d="M179 92v12M160 110h38M179 104v6" ${T_}/>
+    <circle cx="48" cy="48" r="16" fill="var(--surf2)" ${T_.replace('fill="none" ', '')}/><circle cx="56" cy="44" r="2.5" fill="var(--fg)"/><path d="M48 64v12M22 110c2-22 14-34 26-34s24 12 26 34" ${T_}/>
+    <path d="M66 44h70" ${G_} stroke-dasharray="1 7"/><path d="M140 38h78" ${G_} stroke-width="4"/>
+    <path d="M66 132h72M66 126v12M138 126v12" ${G_} stroke-width="2"/>`),
+  wrist: () => A(`<path d="M14 122h212" ${T_} opacity=".45"/>
+    <rect x="112" y="104" width="106" height="16" rx="6" ${T_}/><path d="M124 104v-5h12v5M142 104v-5h12v5M160 104v-5h12v5M178 104v-5h12v5M196 104v-5h12v5" ${T_} stroke-width="2"/>
+    <path d="M14 66h88c16 0 26 3 36 9l22 13c7 4 3 13-4 10l-20-8c-8 5-20 4-34 4H14" fill="var(--surf2)" ${T_.replace('fill="none" ', '')}/><path d="M138 75l-6 12" ${T_} stroke-width="2"/>
+    <path d="M14 54h112" ${G_} stroke-dasharray="1 7"/>
+    <path d="M70 100v18M64 106l6-6 6 6M64 112l6 6 6-6" ${G_} stroke-width="2"/>`),
   home: () => A(`<rect x="14" y="58" width="212" height="52" rx="12" ${SOFT}/>${['A', 'S', 'D', 'F', '', 'J', 'K', 'L', ';'].map((c, i) => c ? `<rect x="${24 + i * 22}" y="68" width="18" height="30" rx="6" fill="${i < 4 ? 'url(#gg)' : 'var(--acc2)'}" opacity="${i === 3 || i === 5 ? 1 : .55}"/><text x="${33 + i * 22}" y="88" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${c}</text>` : '').join('')}<path d="M40 54V28M62 54V22M84 54V26M106 54V34M150 54V34M172 54V26M194 54V22M216 54V28" ${L_} opacity=".7"/>`),
   bumps: () => A(`<rect x="30" y="50" width="76" height="60" rx="12" ${SOFT}/><rect x="134" y="50" width="76" height="60" rx="12" ${SOFT}/><text x="68" y="90" text-anchor="middle" font-size="28" font-weight="800" fill="var(--fg)">F</text><text x="172" y="90" text-anchor="middle" font-size="28" font-weight="800" fill="var(--fg)">J</text><rect x="58" y="97" width="20" height="4" rx="2" fill="url(#gg)"/><rect x="162" y="97" width="20" height="4" rx="2" fill="url(#gg)"/><circle cx="68" cy="26" r="6" fill="var(--acc2)"/><circle cx="172" cy="26" r="6" fill="var(--acc2)"/>`),
   thumb: () => A(`<rect x="22" y="80" width="196" height="32" rx="10" ${SOFT}/><rect x="60" y="88" width="120" height="16" rx="8" fill="url(#gg)" opacity=".6"/><path d="M96 70q-10-22 8-36M144 70q10-22-8-36" ${L_}/><text x="120" y="100" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">PROBEL</text>`),
@@ -150,7 +164,7 @@ export function certSVG(c) {
   <text x="500" y="392" text-anchor="middle" font-size="58" font-weight="800" fill="#fff">${esc(c.name || 'Ism kiritilmagan')}</text>
   <text x="500" y="440" text-anchor="middle" font-size="22" fill="#cfd3ea">o'zbek klaviaturasida yozish sinovini muvaffaqiyatli topshirdi</text>
   <text x="500" y="500" text-anchor="middle" font-size="40" font-weight="800" fill="url(#a)">${esc(c.title)}</text>
-  <g font-size="22" text-anchor="middle" fill="#fff" font-weight="800"><text x="320" y="568">${r1(c.wpm)} WPM</text><text x="500" y="568">${r1(c.acc)}%</text><text x="680" y="568">${esc(lay)}</text></g>
+  <g font-size="22" text-anchor="middle" fill="#fff" font-weight="800"><text x="320" y="568">${r1(c.wpm)} so'z/daq</text><text x="500" y="568">${r1(c.acc)}%</text><text x="680" y="568">${esc(lay)}</text></g>
   <g font-size="14" text-anchor="middle" fill="#9aa1bd"><text x="320" y="592">tezlik</text><text x="500" y="592">aniqlik</text><text x="680" y="592">yozuv</text></g>
   <text x="500" y="636" text-anchor="middle" font-size="15" fill="#6b7290">${fmtDate(c.at)} · Tez yozish · eduhakimov.github.io/tez-yozish</text></svg>`;
 }
