@@ -1,0 +1,4 @@
+
+img/qol/*.svg - qo'l holatlari (har bir tugma uchun, 104 ta)
+  Manba: TypingClub (typingclub.com). Huquq egasi tomonidan loyihada integratsiya qilish, grafikani tahrirlash/ranglarini o'zgartirish
+  va tijoriy loyihada ishlatish uchun rasmiy ruxsat berilgan (foydalanuvchi tasdig'i bilan, 2026-12-11).
