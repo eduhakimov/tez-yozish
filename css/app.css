@@ -638,3 +638,5 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .ks[data-kstyle=minimal] i{border-radius:4px;background:linear-gradient(#2c2d33,#1f2025);border-color:rgba(255,255,255,.12)}
 /* zamonaviy fonlar: tungi/kunduzgi qatlamlar */
 :root[data-theme=light] svg .dk{display:none} :root:not([data-theme=light]) svg .lt{display:none}
+/* kiber fon (bosh sahifa) */
+.cyb{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(100vw,1600px);pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}

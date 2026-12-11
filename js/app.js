@@ -11,6 +11,7 @@ import './strings.js';
 import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
+import { startCyber } from './cyber.js';
 import { ielts } from './ielts.js';
 import * as Cloud from './cloud.js';
 import { art, medal } from './art.js';
@@ -143,7 +144,8 @@ function home() {
     if (S().motion === false) dm.textContent = mq;
     else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
   }
-  cleanup = () => { clearInterval(iv); document.removeEventListener('click', shut); };
+  const stopCy = startCyber(document.body, S().motion !== false);
+  cleanup = () => { clearInterval(iv); stopCy(); document.removeEventListener('click', shut); };
 }
 
 /* ---------- yozish oynasi uchun umumiy qobiq ---------- */
