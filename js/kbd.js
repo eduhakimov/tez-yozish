@@ -69,12 +69,12 @@ function curve(P) {
 /* Barmoqning tashqi va ichki yon nuqtalari: T uchidan B asosigacha. Uchida tik, asosga yaqin bilak tomonga qiyalaydi. */
 function sides(T, B, wt, wb, s, dir) {
   const len = Math.hypot(B[0] - T[0], B[1] - T[1]) || 1;
-  const P1 = [T[0], T[1] + .45 * len], P2 = [B[0] - dir[0] * .35 * len, B[1] - dir[1] * .35 * len];
+  const ux = (B[0] - T[0]) / len * .7, uy = (B[1] - T[1]) / len * .7 + .3, ul = Math.hypot(ux, uy) || 1, P1 = [T[0] + ux / ul * .45 * len, T[1] + uy / ul * .45 * len], vx = dir[0] * .45 + (B[0] - T[0]) / len * .55, vy = dir[1] * .45 + (B[1] - T[1]) / len * .55, vl = Math.hypot(vx, vy) || 1, P2 = [B[0] - vx / vl * .35 * len, B[1] - vy / vl * .35 * len];
   const at = t => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t, e = 3 * u * u, f = 6 * u * t, g = 3 * t * t;
     let tx = e * (P1[0] - T[0]) + f * (P2[0] - P1[0]) + g * (B[0] - P2[0]), ty = e * (P1[1] - T[1]) + f * (P2[1] - P1[1]) + g * (B[1] - P2[1]); const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
     const x = a * T[0] + b * P1[0] + c * P2[0] + d * B[0], y = a * T[1] + b * P1[1] + c * P2[1] + d * B[1], w = wt + (wb - wt) * t;
     return [[x - s * ty * w, y + s * tx * w], [x + s * ty * w, y - s * tx * w]]; };
-  const ts = [1, .75, .5, .3, .13].map(at), cap = [0, 36, 72, 108, 144, 180].map(a => [T[0] - s * Math.cos(a * Math.PI / 180) * wt, T[1] - Math.sin(a * Math.PI / 180) * wt * 1.04]);
+  const ts = [1, .75, .5, .3, .13].map(at), tx = ux / ul, ty = uy / ul, cap = [0, 36, 72, 108, 144, 180].map(a => { const c = Math.cos(a * Math.PI / 180) * wt, n = Math.sin(a * Math.PI / 180) * wt * 1.04; return [T[0] - s * ty * c - tx * n, T[1] + s * tx * c - ty * n]; });
   return ts.map(q => q[0]).concat(cap, ts.map(q => q[1]).reverse());      // tashqi asos -> uch -> ichki asos
 }
 export function renderHands(el, kbdEl) {
@@ -90,7 +90,7 @@ export function renderHands(el, kbdEl) {
     if (!wr.width || !keys.KeyA || !keys.KeyA[2]) { G = null; sig = ''; return; }
     const sg = [wr.width, wr.height, keys.KeyA.join(), keys.Space.join()].join('|'); if (sg === sig && G) return; sig = sg;
     const p = keys.KeyS[0] - keys.KeyA[0], yh = keys.KeyA[1], W = r1(wr.width), Ht = r1(wr.height);
-    svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`); svg.style.setProperty('--hw', r1(Math.max(1.7, p * .042)) + 'px');
+    svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`); svg.style.setProperty('--hw', r1(Math.max(2, p * .056)) + 'px');
     G = { keys, p, hands: {} };
     let defs = '', html = '';
     for (const h of ['l', 'r']) {
@@ -121,63 +121,42 @@ export function renderHands(el, kbdEl) {
     }
     mark(); paint(); aim(true);
   }
-  /* ---- Harakat mexanikasi ----
-     1) Suyak uzunligi o'zgarmaydi: barmoq faqat bukilib-yozilib, asosidan [REACH] oralig'idagi masofaga yetadi
-        va yon tomonga ko'pi bilan SPLAY burchakka og'adi. Tugma bundan uzoqda bo'lsa, yetmagan qismini qo'l bajaradi:
-        bilak suriladi va bilak atrofida biroz buriladi.
-     2) Bo'sh barmoqlar bosh qatordagi tugmasida qolishga intiladi (langar), lekin ular ham shu chegaralarga bo'ysunadi,
-        shuning uchun qo'l uzoqqa ketsa ergashadi. Qo'shni barmoqlar paylar orqali bog'langan: faol barmoq ortidan sal tortiladi.
-     3) Vaqt bo'yicha harakat: massa-prujina-so'ndirgich. Barmoq yengil va tez (sal oshib o'tib qaytadi), qo'l og'ir va sekinroq.
-        Kadr tezligiga bog'liq emas (dt bilan hisoblanadi).
-     4) Tugma bosilganda barmoq uchi pastga botib, prujinadek qaytadi; tez harakatda barmoq klaviaturadan ko'tariladi. */
-  const REACH = [.6, 1.27], EASY = [.82, 1.15], SPLAY = .2, TIE = .16;
-  const xf = (H, q, off, rot) => { const c = Math.cos(rot), n = Math.sin(rot), x = q[0] - H.piv[0], y = q[1] - H.piv[1]; return [H.piv[0] + x * c - y * n + off[0], H.piv[1] + x * n + y * c + off[1]]; };
-  /* v vektorini barmoqning ruxsat etilgan sohasiga keltiradi: uzunlik [lo,hi]*len0, burchak tinch holatdan +-sp */
-  const limit = (F, v, lo, hi, sp, rot) => { const a0 = F.a0 + rot, l = Math.hypot(v[0], v[1]) || 1; let d = Math.atan2(v[1], v[0]) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
-    const lc = Math.min(hi * F.len0, Math.max(lo * F.len0, l)), dc = Math.min(sp, Math.max(-sp, d)); return [lc * Math.cos(a0 + dc), lc * Math.sin(a0 + dc)]; };
+  /* ---- Harakat qoidalari (manba kuzatuvidan) ----
+     1) Kaft va bo'sh barmoqlar qimirlamaydi: ular bosh qatorda yaxlit turadi.
+     2) Faqat faol barmoq harakatlanadi: asosi kaftda qotgan, uchi tugmaga boradi (bir qator yuqori/past, sal yonga).
+     3) Tugma barmoq yetadigan joydan uzoqda bo'lsa (raqamlar, Shift, Enter), yetmagan qismiga butun qo'l yaxlit suriladi:
+        burilmaydi, barmoqlar orasi o'zgarmaydi.
+     4) Harakat silliq va tebranishsiz (oshib o'tmaydi); bosilganda barmoq uchi sal botadi. */
+  const FREACH = { i: [1.05, 1.08], m: [.5, 1.08], r: [.5, 1.08], p: [.6, 1.08] };      // barmoq uchi kaftga nisbatan qancha yonga / tikka siljiy oladi (tugma qadamida)
+  const xf = (H, q, off) => [q[0] + off[0], q[1] + off[1]];
   function aim(snap) {
     if (!G) return;
-    const want = {};
+    const want = {}, p = G.p;
     st.codes.forEach(c => { const f = fOf(c), k = G.keys[c]; if (!k || f === 'th' || want[f] || !(st.fingers.includes(f) || st.hold === f)) return;
       /* keng tugmada (Shift, Enter) barmoq tugmaning o'ziga yaqin chetiga boradi */
-      const hx = G.hands[f[0]].fs[f].home[0], m = Math.max(0, k[2] / 2 - G.p * .45);
+      const hx = G.hands[f[0]].fs[f].home[0], m = Math.max(0, k[2] / 2 - p * .45);
       want[f] = [Math.min(k[0] + m, Math.max(k[0] - m, hx)), k[1]]; });
     for (const h of ['l', 'r']) {
       const H = G.hands[h], ids = HSET[h], lead = ids.find(f => want[f]);
-      let off = [0, 0], rot = 0;
-      if (lead) {
-        const F = H.fs[lead], v = [want[lead][0] - F.base[0], want[lead][1] - F.base[1]], vc = limit(F, v, EASY[0], EASY[1], SPLAY, 0);
-        const ex = [v[0] - vc[0], v[1] - vc[1]], d = [want[lead][0] - F.home[0], want[lead][1] - F.home[1]];
-        /* yon tomondagi yetishmovchilikning bir qismini bilak burilishi qoplaydi */
-        rot = Math.max(-.09, Math.min(.09, ex[0] / (9 * G.p)));
-        const b = xf(H, F.base, [0, 0], rot);
-        off = [ex[0] + .15 * (d[0] - ex[0]) - (b[0] - F.base[0]), ex[1] + .15 * (d[1] - ex[1]) - (b[1] - F.base[1])];
-      }
-      H.offTo = off; H.rotTo = rot;
-      ids.forEach((f, i) => { const F = H.fs[f], b = xf(H, F.base, off, rot);
-        if (want[f]) { const v = limit(F, [want[f][0] - b[0], want[f][1] - b[1]], REACH[0], REACH[1], SPLAY * 1.6, rot); F.to = [b[0] + v[0], b[1] + v[1]]; return; }
-        let t = [F.home[0], F.home[1]];
-        [ids[i - 1], ids[i + 1]].forEach(n => { if (n && want[n]) { t[0] += TIE * (want[n][0] - H.fs[n].home[0]); t[1] += TIE * (want[n][1] - H.fs[n].home[1]); } });
-        const v = limit(F, [t[0] - b[0], t[1] - b[1]], REACH[0], REACH[1], SPLAY, rot); F.to = [b[0] + v[0], b[1] + v[1]]; });
+      let off = [0, 0];
+      if (lead) { const F = H.fs[lead], R = FREACH[lead[1]], dx = want[lead][0] - F.home[0], dy = want[lead][1] - F.home[1];
+        off = [dx - Math.max(-R[0] * p, Math.min(R[0] * p, dx)), dy - Math.max(-R[1] * p, Math.min(R[1] * p, dy))]; }
+      H.offTo = off;
+      ids.forEach(f => { const F = H.fs[f]; F.to = want[f] ? [want[f][0], want[f][1]] : [F.home[0] + off[0], F.home[1] + off[1]]; });
     }
     if (snap || still()) { settle(); paint(); } else kick();
   }
-  function settle() { for (const h of ['l', 'r']) { const H = G.hands[h]; H.off = H.offTo.slice(); H.ov = [0, 0]; H.rot = H.rotTo; H.rv = 0; HSET[h].forEach(f => { const F = H.fs[f]; F.tip = F.to.slice(); F.v = [0, 0]; F.pr = st.dn[f] ? 1 : 0; F.pv = 0; F.lift = 0; }); } }
-  /* prujina-so'ndirgich: x'' = w^2 (t - x) - 2 z w x' */
+  function settle() { for (const h of ['l', 'r']) { const H = G.hands[h]; H.off = H.offTo.slice(); H.ov = [0, 0]; HSET[h].forEach(f => { const F = H.fs[f]; F.tip = F.to.slice(); F.v = [0, 0]; F.pr = st.dn[f] ? 1 : 0; F.pv = 0; }); } }
+  /* kritik so'ndirilgan prujina: manzilga tez va tebranishsiz yetadi */
   function step(dt) {
     let far = 0; const p = G.p;
     const spr = (x, v, t, w, z) => { v += (w * w * (t - x) - 2 * z * w * v) * dt; return [x + v * dt, v]; };
     for (const h of ['l', 'r']) {
       const H = G.hands[h]; let r;
-      for (let c = 0; c < 2; c++) { r = spr(H.off[c], H.ov[c], H.offTo[c], 13, 1); H.off[c] = r[0]; H.ov[c] = r[1]; far = Math.max(far, Math.abs(H.offTo[c] - r[0]), Math.abs(r[1]) * .05); }
-      r = spr(H.rot, H.rv, H.rotTo, 13, 1); H.rot = r[0]; H.rv = r[1]; far = Math.max(far, Math.abs(H.rotTo - r[0]) * 4 * p);
+      for (let c = 0; c < 2; c++) { r = spr(H.off[c], H.ov[c], H.offTo[c], 20, 1); H.off[c] = r[0]; H.ov[c] = r[1]; far = Math.max(far, Math.abs(H.offTo[c] - r[0]), Math.abs(r[1]) * .05); }
       HSET[h].forEach(f => { const F = H.fs[f];
-        for (let c = 0; c < 2; c++) { r = spr(F.tip[c], F.v[c], F.to[c], 25, .78); F.tip[c] = r[0]; F.v[c] = r[1]; far = Math.max(far, Math.abs(F.to[c] - r[0]), Math.abs(r[1]) * .05); }
-        /* suyak uzunligi cheklovi: uch asosdan ruxsat etilganidan uzoqlasha ham, yaqinlasha ham olmaydi */
-        const b = xf(H, F.base, H.off, H.rot), v = [F.tip[0] - b[0], F.tip[1] - b[1]], l = Math.hypot(v[0], v[1]) || 1, lc = Math.min(REACH[1] * F.len0, Math.max(REACH[0] * F.len0, l));
-        if (lc !== l) { F.tip = [b[0] + v[0] * lc / l, b[1] + v[1] * lc / l]; }
-        r = spr(F.pr, F.pv, st.dn[f] ? 1 : 0, 46, .55); F.pr = r[0]; F.pv = r[1]; far = Math.max(far, Math.abs((st.dn[f] ? 1 : 0) - r[0]) * p * .2, Math.abs(r[1]) * p * .01);
-        F.lift += (Math.min(1, Math.hypot(F.v[0], F.v[1]) / (11 * p)) - F.lift) * Math.min(1, dt * 18); far = Math.max(far, F.lift * p * .1); });
+        for (let c = 0; c < 2; c++) { r = spr(F.tip[c], F.v[c], F.to[c], 20, 1); F.tip[c] = r[0]; F.v[c] = r[1]; far = Math.max(far, Math.abs(F.to[c] - r[0]), Math.abs(r[1]) * .05); }
+        r = spr(F.pr, F.pv, st.dn[f] ? 1 : 0, 40, .8); F.pr = r[0]; F.pv = r[1]; far = Math.max(far, Math.abs((st.dn[f] ? 1 : 0) - r[0]) * p * .2, Math.abs(r[1]) * p * .01); });
     }
     return far;
   }
@@ -194,10 +173,10 @@ export function renderHands(el, kbdEl) {
     if (!G) return;
     const p = G.p;
     for (const h of ['l', 'r']) {
-      const H = G.hands[h], s = H.s, ids = HSET[h], cr = Math.cos(H.rot), sr = Math.sin(H.rot), dir = [H.dir[0] * cr - H.dir[1] * sr, H.dir[0] * sr + H.dir[1] * cr];
+      const H = G.hands[h], s = H.s, ids = HSET[h], dir = H.dir;
       /* bosilganda uch asos tomonga sal botadi; tez harakatda barmoq ko'tarilgani uchun uchi kattaroq ko'rinadi */
-      const S = ids.map(f => { const F = H.fs[f], b = xf(H, F.base, H.off, H.rot), l = Math.hypot(F.tip[0] - b[0], F.tip[1] - b[1]) || 1, k = F.pr * .07 * p / l;
-        return sides([F.tip[0] + (b[0] - F.tip[0]) * k, F.tip[1] + (b[1] - F.tip[1]) * k], b, F.wt * (1 + .09 * F.lift - .04 * F.pr), F.wb, s, dir); });
+      const S = ids.map(f => { const F = H.fs[f], b = xf(H, F.base, H.off); b[0] += .45 * (F.tip[0] - F.home[0] - H.off[0]); const l = Math.hypot(F.tip[0] - b[0], F.tip[1] - b[1]) || 1, k = F.pr * .07 * p / l;
+        return sides([F.tip[0] + (b[0] - F.tip[0]) * k, F.tip[1] + (b[1] - F.tip[1]) * k], b, F.wt * (1 - .04 * F.pr), F.wb, s, dir); });
       /* qo'shni barmoqlar oralig'i: yon chiziqlar shu nuqtada birlashadi va bitta chiziq bo'lib kaftga uzayadi */
       const web = [], end = [];
       for (let i = 0; i < 3; i++) { const a = S[i], b = S[i + 1], w = [(a[a.length - 1][0] + b[0][0]) / 2, (a[a.length - 1][1] + b[0][1]) / 2 + .1 * p], t = TAIL[ids[i][1]] * p;
@@ -209,7 +188,7 @@ export function renderHands(el, kbdEl) {
       /* kaftning tashqi cheti: jimjiloq yonidan pastga */
       const o1 = [O[0] + dir[0] * 1.3 * p, O[1] + dir[1] * 1.3 * p], outer = [O, o1, [o1[0] - s * .1 * p, o1[1] + 1.6 * p], [o1[0] - s * .12 * p, o1[1] + 3.6 * p]];
       /* bosh barmoq: ko'rsatkich bilan oraliqdan (N) uchiga, so'ng ichki chet bo'ylab bilakka */
-      const T = xf(H, H.th.home, H.off, H.rot), tw = .4 * p, q = (x, y) => [T[0] + s * x * p, T[1] + y * p];
+      const T = xf(H, H.th.home, H.off), tw = .4 * p, q = (x, y) => [T[0] + s * x * p, T[1] + y * p];
       const cap = [0, 45, 90, 135, 180].map(a => [T[0] - s * Math.cos(a * Math.PI / 180) * tw, T[1] - Math.sin(a * Math.PI / 180) * tw]);
       const thumb = [N, [(N[0] + cap[0][0]) / 2 - s * .06 * p, (N[1] + cap[0][1]) / 2], q(-.43, .4)].concat(cap, [q(.45, .7), q(.47, 1.8), q(.32, 3), q(-.02, 4.3), q(-.35, 5.7)]);
       H.bl.setAttribute('d', curve(outer));

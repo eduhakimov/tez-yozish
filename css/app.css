@@ -574,10 +574,10 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .hands .nl{stroke-width:1.2px;opacity:.55}
 .hands .fg{fill:none;stroke:none}
 .hands .fw.dn .fg{fill:var(--fg);fill-opacity:.16}
-.hands .fw.on .ln{stroke:var(--acc2);stroke-width:calc(var(--hw,2px)*1.6)} .hands .fw.on .fg{fill:url(#hg-on);fill-opacity:1}
-.hands .fw.hold .ln{stroke:var(--warn);stroke-width:calc(var(--hw,2px)*1.6)} .hands .fw.hold .fg{fill:url(#hg-hold);fill-opacity:1}
-.hands .fw.anc .ln{stroke:var(--ok);stroke-width:calc(var(--hw,2px)*1.3)} .hands .fw.anc .fg{fill:url(#hg-anc);fill-opacity:1}
-.hands .fw.on.dn .ln{stroke-width:calc(var(--hw,2px)*2.1)}
+.hands .fw.on .ln{stroke:var(--acc2);stroke-width:calc(var(--hw,2px)*1.35)} .hands .fw.on .fg{fill:var(--acc2);fill-opacity:.14}
+.hands .fw.hold .ln{stroke:var(--warn);stroke-width:calc(var(--hw,2px)*1.35)} .hands .fw.hold .fg{fill:var(--warn);fill-opacity:.16}
+.hands .fw.anc .ln{stroke:var(--ok);stroke-width:calc(var(--hw,2px)*1.3)} .hands .fw.anc .fg{fill:var(--ok);fill-opacity:.12}
+.hands .fw.on.dn .ln{stroke-width:calc(var(--hw,2px)*1.7)}
 .hnd.hm-left .hd[data-h=r],.hnd.hm-right .hd[data-h=l]{opacity:.14}
 @media(max-width:700px){.kwrap{display:contents}}
 /* Klaviatura uslublarida ham navbatdagi va ushlab turiladigan tugma rangi ko'rinsin */
