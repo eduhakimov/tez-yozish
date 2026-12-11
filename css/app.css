@@ -99,15 +99,7 @@ h1{margin:0 0 10px;font-size:clamp(28px,4.4vw,46px);line-height:1.08;letter-spac
 .key[class*=f-]{background:color-mix(in srgb,var(--c) 9%,transparent)}
 .key.next,.key.intro{background:var(--c,var(--acc));color:#0a0c14;border-color:transparent;transform:translateY(-2px);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,var(--acc)) 35%,transparent),0 8px 18px rgba(0,0,0,.35);opacity:1}
 .key.down{transform:scale(.92)} .key.bad{background:var(--bad)!important;color:#fff;animation:shake .3s}
-.nokb .kbd{display:none}
-.hnd{max-width:520px;margin:-4px auto 0;width:100%} .hands{width:100%;height:auto;display:block}
-.hands .palm{fill:var(--surf);stroke:var(--line)} .hands .fg{fill:var(--surf2);stroke:var(--line);transition:fill .15s}
-.hands .nail{fill:var(--fg);opacity:.07} .hands .fw{transition:transform .09s ease-out}
-.hands .fw.on .fg{fill:var(--acc2);stroke:transparent;filter:drop-shadow(0 0 8px var(--acc2))} .hands .fw.on{animation:fhint 1.15s ease-in-out infinite}
-.hands .fw.hold .fg{fill:var(--warn);stroke:transparent;filter:drop-shadow(0 0 7px var(--warn))} .hands .fw.hold{transform:translateY(6px)}
-.hands .fw.on .nail,.hands .fw.hold .nail{fill:#fff;opacity:.3}
-.hands .fw.dn{transform:translateY(8px)!important;animation:none}
-@keyframes fhint{50%{transform:translateY(3px)}}
+.nokb .kbd{visibility:hidden}
 .key.held{transform:translateY(2px) scale(.95)!important;filter:brightness(1.35);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)!important}
 .key.hold{background:var(--warn);color:#0a0c14;border-color:transparent;opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent);animation:khold 1.15s ease-in-out infinite}
 @keyframes khold{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--warn) 0%,transparent)}}
@@ -362,8 +354,6 @@ a.bc.bl{color:inherit;transition:.2s} a.bc.bl:hover{transform:translateY(-2px);b
 .txt.flow i.wrong{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent);text-decoration:underline}
 .txt.fl-ok{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 55%,transparent)} .txt.fl-bad{box-shadow:0 0 0 3px var(--bad)}
 /* qo'l yo'riqnomasi rejimlari va langar */
-.hnd.hm-left .fw[data-f^=r],.hnd.hm-left .fw[data-f=th][data-side=r]{opacity:.12} .hnd.hm-right .fw[data-f^=l],.hnd.hm-right .fw[data-f=th][data-side=l]{opacity:.12}
-.hands .fw.anc .fg{fill:var(--ok);stroke:transparent;filter:drop-shadow(0 0 7px var(--ok))}
 /* dars ekrani: yangi tugmalar */
 .ltools button small{font:800 12px var(--fb)} .ltools{display:flex;gap:6px;flex-wrap:wrap}
 .gpop{position:absolute;right:0;top:52px;z-index:30;width:min(340px,92vw);padding:14px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);box-shadow:var(--shadow);display:grid;gap:10px} .ltop{position:relative}
@@ -458,7 +448,7 @@ details.more summary:after{content:'';width:7px;height:7px;border-right:2px soli
 .key.tap{transform:scale(1.14)!important;filter:brightness(1.45)}
 .key.intro{padding:0}
 .kbd.sh .key[data-code^=Shift]{background:var(--acc);color:var(--on,#0a0c14);opacity:1;border-color:transparent}
-@media(pointer:coarse){.nokb .kbd{display:flex}}
+@media(pointer:coarse){.nokb .kbd{display:flex;visibility:visible}}
 .only-m{display:none}
 #bnav{display:none}
 @media(max-width:700px){
@@ -573,3 +563,22 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .cell:focus-visible,.lmenu button:focus-visible,.tabs button:focus-visible{outline-offset:-2px}
 .cap:focus-visible{outline:0}
 .scn.lk{width:auto;height:auto;stroke:none}
+
+/* Qo'llar klaviatura ustida: chiziqli, shaffof; navbatdagi barmoq rangli */
+.kwrap{position:relative;padding-bottom:96px} .nohands .kwrap{padding-bottom:0} .nokb.nohands .kwrap{display:none}
+.hnd{position:absolute;inset:0;max-width:none;margin:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 70px),transparent);mask-image:linear-gradient(#000 calc(100% - 70px),transparent)} .hands{width:100%;height:100%;display:block}
+.hands .palm{fill:var(--fg);fill-opacity:.08} .hands .ol{fill:none}
+.hands .fg{fill:var(--fg);fill-opacity:.08;transition:fill .15s,fill-opacity .15s,stroke .15s}
+.hands .ol,.hands .fg{stroke:var(--fg);stroke-opacity:.46;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hands .nail{fill:none;stroke:var(--fg);stroke-opacity:.2;stroke-width:1.2}
+.hands .fw.on .fg{fill:var(--acc2);fill-opacity:.3;stroke:var(--acc2);stroke-opacity:1;stroke-width:2.4;filter:drop-shadow(0 0 6px var(--acc2))}
+.hands .fw.hold .fg{fill:var(--warn);fill-opacity:.3;stroke:var(--warn);stroke-opacity:1;stroke-width:2.4}
+.hands .fw.anc .fg{fill:var(--ok);fill-opacity:.25;stroke:var(--ok);stroke-opacity:1;stroke-width:2.2}
+.hands .fw.on .nail,.hands .fw.hold .nail,.hands .fw.anc .nail{stroke:currentColor;stroke-opacity:.55} .hands .fw.on{color:var(--acc2)} .hands .fw.hold{color:var(--warn)} .hands .fw.anc{color:var(--ok)}
+.hands .fw.dn .fg{fill-opacity:.24}
+.hnd.hm-left .hd[data-h=r],.hnd.hm-right .hd[data-h=l]{opacity:.14}
+@media(max-width:700px){.kwrap{display:contents}}
+/* Klaviatura uslublarida ham navbatdagi va ushlab turiladigan tugma rangi ko'rinsin */
+:root[data-kstyle] .key.next,:root[data-kstyle] .key.intro{background:var(--c,var(--acc));color:#0a0c14;border-color:transparent}
+:root[data-kstyle] .key.hold{background:var(--warn);color:#0a0c14;border-color:transparent}
+.hands .fw.hold .fg{filter:drop-shadow(0 0 2px rgba(0,0,0,.75))} .hands .fw.hold .nail{stroke:#0a0c14;stroke-opacity:.6}

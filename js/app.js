@@ -159,9 +159,9 @@ function shell(layoutId, opts) {
     <div id="intro"></div><div id="area" class="area"></div>
     <div class="coach" id="coach"><span class="cb" id="cb"></span><div class="mw">${mascot('idle', 76)}</div></div>
     <div class="live"><div><b id="l-w">0</b><span>${t('wpm')}</span></div><div><b id="l-a">100%</b><span>${t('acc')}</span></div><div><b id="l-e">0</b><span>${t('errs')}</span></div><div><b id="l-t">0:00</b><span>${t('time')}</span></div></div>
-    <div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div>
+    <div class="kwrap"><div id="kbd" class="kbd"></div><div id="hnd" class="hnd"></div></div>
     ${opts.nav ? `<div class="lnav"><a class="btn ${opts.nav.prev ? '' : 'dis'}" ${opts.nav.prev ? `href="#/dars/${layoutId}/${opts.nav.prev.id}"` : ''}>← Oldingi</a><span>${esc(opts.nav.label || '')}</span><button class="btn" id="b-sk">${opts.nav.next ? "O'tkazib yuborish →" : ''}</button></div>` : ''}</div>`;
-  const kbd = renderKeyboard($('#kbd'), layoutId), hands = renderHands($('#hnd'));
+  const kbd = renderKeyboard($('#kbd'), layoutId), hands = renderHands($('#hnd'), $('#kbd'));
   hands.mode(S().hmode || 'both');
   const lw = $('#lw');
   const tog = (id, key, cls) => $(id).onclick = e => { const v = !S()[key]; Store.setting(key, v); e.currentTarget.classList.toggle('on', v); if (cls) lw.classList.toggle(cls, !v); if (key === 'sound' && run) run.sound = v; };
@@ -241,7 +241,7 @@ function lesson(layoutId, id) {
     const rows = ls.intro.map(code => { const ch = L.map[code][0]; const f = fingerOf(code);
       return `<div class="ik"><kbd>${esc(isLetterCh(ch) ? ch.toUpperCase() : ch)}</kbd><div><b>${FINGER_NAME[f]}</b><span>${ROW_NAME[L.rowOf(code)]}</span></div></div>`; }).join('');
     $('#intro').innerHTML = `<div class="intro"><h2>${t('new_keys')}</h2><div class="iks">${rows}</div><button class="btn pri" id="go">${t('go')}</button><small>${t('go_hint')}</small></div>`;
-    kbd.intro(ls.intro); hands.set(ls.intro.map(fingerOf));
+    kbd.intro(ls.intro); hands.set(ls.intro.map(fingerOf), '', ls.intro);
     speak(ls.intro.map(code => `${L.map[code][0]} harfi: ${FINGER_NAME[fingerOf(code)]} bilan`).join('. '), S().voice);
     const go = () => { document.removeEventListener('keydown', onEnter); T.learn += (performance.now() - T.li) / 1000; start(); };
     const onEnter = e => { if (e.key === 'Enter' && $('#go')) { e.preventDefault(); go(); } };

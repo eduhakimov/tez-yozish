@@ -97,7 +97,7 @@ export class TypingRun {
     if (!s.done) {
       const tg = this.targetOf(s.expected);
       if (this.kbd) this.kbd.next(tg.codes);
-      if (this.hands) this.hands.set(tg.fingers, tg.hold);
+      if (this.hands) this.hands.set(tg.fingers, tg.hold, tg.codes);
     } else { this.kbd && this.kbd.clear(); this.hands && this.hands.clear(); }
   }
   charFromEvent(e) {

@@ -40,33 +40,133 @@ export function renderKeyboard(el, layoutId) {
   return api;
 }
 
-/* Qo'llar: har barmoq alohida guruh (<g class="fw">), ichida shakl.
+/* Qo'llar: klaviatura ustida yotgan chiziqli qo'l. Barmoq uchlari bosh qator tugmalarida turadi,
+   navbatdagi barmoq kerakli tugmaga cho'ziladi, qo'l esa biroz u tomonga suriladi.
+   Shakllar tugmalarning haqiqiy joyidan hisoblanadi (rasm fayli yo'q).
    Holatlar: on = navbatdagi barmoq, hold = ushlab turadigan barmoq (Shift), dn = hozir bosilgan, anc = langar. */
-const FING = {
-  lp: [64, 58], lr: [116, 78], lm: [168, 90], li: [220, 78],
-  ri: [380, 78], rm: [432, 90], rr: [484, 78], rp: [536, 58]
-};
-export function renderHands(el) {
-  const top = 100;
-  let s = `<svg class="hands" viewBox="0 0 600 160" role="img" aria-hidden="true">
-  <path class="palm" d="M38 160 V112 Q38 92 58 92 H230 Q250 92 250 112 V160Z"/>
-  <path class="palm" d="M562 160 V112 Q562 92 542 92 H370 Q350 92 350 112 V160Z"/>`;
-  for (const [f, [x, h]] of Object.entries(FING)) s += `<g class="fw" data-f="${f}"><rect class="fg" x="${x - 19}" y="${top - h}" width="38" height="${h + 14}" rx="19"/><ellipse class="nail" cx="${x}" cy="${top - h + 17}" rx="9" ry="10"/></g>`;
-  s += `<g class="fw" data-f="th" data-side="l"><rect class="fg" x="231" y="74" width="38" height="74" rx="19" transform="rotate(38 250 142)"/></g>`;
-  s += `<g class="fw" data-f="th" data-side="r"><rect class="fg" x="331" y="74" width="38" height="74" rx="19" transform="rotate(-38 350 142)"/></g>`;
-  s += '</svg>';
-  el.innerHTML = s;
-  const all = [...el.querySelectorAll('.fw')];
+const HOME = { lp: 'KeyA', lr: 'KeyS', lm: 'KeyD', li: 'KeyF', ri: 'KeyJ', rm: 'KeyK', rr: 'KeyL', rp: 'Semicolon' };
+const FSHAPE = { p: [.76, 1.78], r: [.85, 2.2], m: [.89, 2.36], i: [.87, 2.14] };   // eni va uzunligi (tugma qadami birligida)
+const HSET = { l: ['lp', 'lr', 'lm', 'li'], r: ['rp', 'rr', 'rm', 'ri'] };          // tashqi barmoqdan ichkiga
+const r1 = n => Math.round(n * 10) / 10;
+/* asosi (a, b) nuqtalarda, uchi c da bo'lgan yumaloq uchli barmoq shakli */
+function capsule(a, b, c, w) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  let dx = c[0] - mx, dy = c[1] - my; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+  let nx = -dy, ny = dx; if (nx * (a[0] - b[0]) + ny * (a[1] - b[1]) < 0) { nx = -nx; ny = -ny; }
+  const h = w / 2, ax = c[0] - dx * h, ay = c[1] - dy * h, sw = nx * dy - ny * dx > 0 ? 1 : 0;
+  return {
+    d: `M${r1(a[0])} ${r1(a[1])}Q${r1((a[0] + ax + nx * h) / 2 + nx * w * .07)} ${r1((a[1] + ay + ny * h) / 2 + ny * w * .07)} ${r1(ax + nx * h)} ${r1(ay + ny * h)}A${r1(h)} ${r1(h)} 0 0 ${sw} ${r1(ax - nx * h)} ${r1(ay - ny * h)}Q${r1((b[0] + ax - nx * h) / 2 - nx * w * .07)} ${r1((b[1] + ay - ny * h) / 2 - ny * w * .07)} ${r1(b[0])} ${r1(b[1])}`,
+    nx: ax + dx * w * .14, ny: ay + dy * w * .14, ang: Math.atan2(dy, dx) * 180 / Math.PI + 90
+  };
+}
+export function renderHands(el, kbdEl) {
+  el.innerHTML = '<svg class="hands" aria-hidden="true"></svg>';
+  const svg = el.firstChild;
+  const st = { fingers: [], hold: '', codes: [], anc: '', dn: {} };
+  let G = null, raf = 0, all = [], sig = '';
+  const still = () => document.documentElement.dataset.motion === 'off';
+  const fOf = c => c === 'ShiftLeft' ? 'lp' : c === 'ShiftRight' ? 'rp' : fingerOf(c);
+  function layout() {
+    const wr = el.getBoundingClientRect(), keys = {};
+    if (kbdEl) kbdEl.querySelectorAll('.key[data-code]').forEach(k => { const r = k.getBoundingClientRect(); keys[k.dataset.code] = [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top, r.width]; });
+    if (!wr.width || !keys.KeyA || !keys.KeyA[2]) { G = null; sig = ''; return; }
+    const sg = [wr.width, wr.height, keys.KeyA.join(), keys.Space.join()].join('|'); if (sg === sig && G) return; sig = sg;
+    const p = keys.KeyS[0] - keys.KeyA[0], yh = keys.KeyA[1], ys = keys.Space[1];
+    svg.setAttribute('viewBox', `0 0 ${r1(wr.width)} ${r1(wr.height)}`);
+    G = { keys, p, hands: {} };
+    let html = '';
+    for (const h of ['l', 'r']) {
+      const s = h === 'l' ? 1 : -1, fs = {};
+      HSET[h].forEach(f => {
+        const [w, len] = FSHAPE[f[1]], t = keys[HOME[f]], kx = t[0] - s * .3 * p, ky = yh + len * p;
+        fs[f] = { w: w * p, home: [t[0], t[1]], out: [kx - s * w * p / 2, ky], inn: [kx + s * w * p / 2, ky], tip: [t[0], t[1]], to: [t[0], t[1]] };
+      });
+      const o = fs[HSET[h][0]].out, i = fs[HSET[h][3]].inn;
+      const P1 = [i[0] + s * .14 * p, i[1] + .5 * p], P2 = [i[0] + s * .02 * p, i[1] + 1.75 * p];
+      const Wi = [i[0] - s * .95 * p, yh + 6.4 * p], Wo = [o[0] + s * .45 * p, yh + 6.4 * p];
+      const cO = [o[0] - s * .32 * p, o[1] + 1.7 * p], cI = [P2[0] - s * .1 * p, P2[1] + 1.1 * p];
+      const q = a => r1(a[0]) + ' ' + r1(a[1]);
+      let top = 'M' + q(o), webs = '';
+      HSET[h].forEach((f, n) => {
+        top += 'L' + q(fs[f].inn);
+        const nx = HSET[h][n + 1]; if (!nx) return;
+        top += 'L' + q(fs[nx].out);
+        webs += `M${q(fs[f].inn)}Q${r1((fs[f].inn[0] + fs[nx].out[0]) / 2)} ${r1(Math.max(fs[f].inn[1], fs[nx].out[1]) + .13 * p)} ${q(fs[nx].out)}`;
+      });
+      const fill = `${top}L${q(P1)}L${q(P2)}Q${q(cI)} ${q(Wi)}L${q(Wo)}Q${q(cO)} ${q(o)}Z`;
+      const line = `M${q(o)}Q${q(cO)} ${q(Wo)}M${q(P2)}Q${q(cI)} ${q(Wi)}M${q(i)}L${q(P1)}${webs}`;
+      const th = { w: .92 * p, home: [fs[HSET[h][3]].home[0] + s * 1.05 * p, ys], out: P1, inn: P2 };
+      th.tip = th.home.slice(); th.to = th.home.slice();
+      G.hands[h] = { s, fs, th, off: [0, 0], offTo: [0, 0] };
+      const fw = (f, side) => `<g class="fw" data-f="${f}"${side ? ` data-side="${side}"` : ''}><path class="fg"/><ellipse class="nail"/></g>`;
+      html += `<g class="hd" data-h="${h}"><g class="pm"><path class="palm" d="${fill}"/><path class="ol" d="${line}"/></g>${fw('th', h)}${HSET[h].map(f => fw(f)).join('')}</g>`;
+    }
+    svg.innerHTML = html;
+    all = [...svg.querySelectorAll('.fw')];
+    for (const h of ['l', 'r']) {
+      const H = G.hands[h], g = svg.querySelector(`.hd[data-h=${h}]`);
+      H.pm = g.querySelector('.pm');
+      const bind = (o, n) => { o.path = n.querySelector('.fg'); o.nail = n.querySelector('.nail'); };
+      bind(H.th, g.querySelector('.fw[data-f=th]'));
+      HSET[h].forEach(f => bind(H.fs[f], g.querySelector(`.fw[data-f=${f}]`)));
+    }
+    mark(); paint(); aim(true);
+  }
+  /* holatga qarab barmoq uchlari va qo'l siljishining yangi manzili */
+  function aim(snap) {
+    if (!G) return;
+    const want = {};
+    st.codes.forEach(c => { const f = fOf(c), k = G.keys[c]; if (!k || f === 'th' || want[f] || !(st.fingers.includes(f) || st.hold === f)) return;
+      /* keng tugmada (Shift, Enter) barmoq tugmaning o'ziga yaqin chetiga boradi */
+      const hx = G.hands[f[0]].fs[f].home[0], m = Math.max(0, k[2] / 2 - G.p * .45);
+      want[f] = [Math.min(k[0] + m, Math.max(k[0] - m, hx)), k[1]]; });
+    for (const h of ['l', 'r']) {
+      const H = G.hands[h], lead = HSET[h].find(f => want[f]);
+      let ox = 0, oy = 0;
+      if (lead) { const dx = want[lead][0] - H.fs[lead].home[0], dy = want[lead][1] - H.fs[lead].home[1]; ox = dx * .55; oy = dy * (dy < 0 ? .6 : .4); }
+      H.offTo = [ox, oy];
+      HSET[h].forEach(f => { const F = H.fs[f]; F.to = want[f] ? [want[f][0], want[f][1]] : [F.home[0] + ox, F.home[1] + oy]; });
+      H.th.to = [H.th.home[0] + ox, H.th.home[1] + oy];
+    }
+    if (snap || still()) { step(1); paint(); } else if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function step(k) {
+    let far = 0;
+    const mv = (c, t) => { c[0] += (t[0] - c[0]) * k; c[1] += (t[1] - c[1]) * k; far = Math.max(far, Math.abs(t[0] - c[0]), Math.abs(t[1] - c[1])); };
+    for (const h of ['l', 'r']) { const H = G.hands[h]; mv(H.off, H.offTo); mv(H.th.tip, H.th.to); HSET[h].forEach(f => mv(H.fs[f].tip, H.fs[f].to)); }
+    return far;
+  }
+  function tick() { raf = 0; if (!G) return; const far = step(.3); if (far < .4) step(1); paint(); if (far >= .4) raf = requestAnimationFrame(tick); }
+  function paint() {
+    if (!G) return;
+    for (const h of ['l', 'r']) {
+      const H = G.hands[h], [ox, oy] = H.off;
+      H.pm.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`);
+      const one = (F, ext, taper) => {
+        const a = [F.out[0] + ox, F.out[1] + oy], b = [F.inn[0] + ox, F.inn[1] + oy];
+        const dx = F.tip[0] - (a[0] + b[0]) / 2, dy = F.tip[1] - (a[1] + b[1]) / 2, dl = Math.hypot(dx, dy) || 1, w = F.w * taper;
+        const c = capsule(a, b, [F.tip[0] + dx / dl * ext, F.tip[1] + dy / dl * ext], w);
+        F.path.setAttribute('d', c.d);
+        F.nail.setAttribute('cx', r1(c.nx)); F.nail.setAttribute('cy', r1(c.ny)); F.nail.setAttribute('rx', r1(w * .22)); F.nail.setAttribute('ry', r1(w * .25));
+        F.nail.setAttribute('transform', `rotate(${r1(c.ang)} ${r1(c.nx)} ${r1(c.ny)})`);
+      };
+      HSET[h].forEach(f => one(H.fs[f], G.p * .3, .8));
+      one(H.th, G.p * .3, .95);
+    }
+  }
+  const mark = () => all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!st.hold && f === st.hold); n.classList.toggle('on', st.fingers.includes(f) && f !== st.hold); n.classList.toggle('anc', !!st.anc && f === st.anc); n.classList.toggle('dn', !!st.dn[f]); });
+  layout();
+  if (window.ResizeObserver && kbdEl) new ResizeObserver(() => layout()).observe(kbdEl);
   const side = code => /Left$/.test(code) ? 'l' : /Right$/.test(code) ? 'r' : '';
   return {
-    /* fingers: bosadigan barmoqlar; hold: ushlab turadigan barmoq (masalan Shift uchun jimjiloq) */
-    set(fingers, hold) { all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!hold && f === hold); n.classList.toggle('on', fingers.includes(f) && f !== hold); }); },
-    clear() { all.forEach(n => n.classList.remove('on', 'hold', 'dn')); },
-    /* jismoniy tugma bosilganda barmoq pastga tushadi, qo'yib yuborilganda qaytadi */
-    down(f, on) { all.forEach(n => { if (n.dataset.f === f) n.classList.toggle('dn', !!on); }); },
-    release() { all.forEach(n => n.classList.remove('dn')); },
+    /* fingers: bosadigan barmoqlar; hold: ushlab turadigan barmoq (Shift uchun jimjiloq); codes: ular boradigan tugmalar */
+    set(fingers, hold, codes) { st.fingers = fingers || []; st.hold = hold || ''; st.codes = codes || []; mark(); aim(); },
+    clear() { st.fingers = []; st.hold = ''; st.codes = []; st.dn = {}; mark(); aim(); },
+    /* jismoniy tugma bosilganda barmoq to'qlashadi, qo'yib yuborilganda qaytadi */
+    down(f, on) { st.dn[f] = !!on; mark(); },
+    release() { st.dn = {}; mark(); },
     /* langar: bu barmoq bosh qatorda tinch turadi */
-    anchor(f) { all.forEach(n => n.classList.toggle('anc', !!f && n.dataset.f === f)); },
+    anchor(f) { st.anc = f || ''; mark(); },
     /* qo'l yo'riqnomasi rejimi: both | left | right */
     mode(m) { el.classList.remove('hm-left', 'hm-right'); if (m === 'left') el.classList.add('hm-left'); else if (m === 'right') el.classList.add('hm-right'); }
   };
