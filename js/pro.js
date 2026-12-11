@@ -3,12 +3,15 @@
 import { Store } from './store.js';
 import { LAYOUTS, FINGER_NAME, fingerOf } from './layouts.js';
 import { renderHeat } from './kbd.js';
+import { t } from './i18n.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const hm = s => s >= 3600 ? `${Math.floor(s / 3600)} soat ${Math.floor((s % 3600) / 60)} daq` : `${Math.floor(s / 60)} daq ${Math.floor(s % 60)} s`;
 const r1 = n => Math.round(n * 10) / 10;
+export const fmtDate = ts => { const d = new Date(ts); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
+const mins = s => s >= 3600 ? `${Math.floor(s / 3600)} soat ${Math.floor((s % 3600) / 60)} daq` : `${Math.round(s / 60)} daq`;
 
 /* ---------------- ko'rsatma-dars rasmlari (SVG, o'zimiz chizgan) ---------------- */
 const A = (body, extra = '') => `<svg viewBox="0 0 240 150" class="gart" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>${body}${extra}</svg>`;
@@ -65,37 +68,45 @@ export function lineChart(series, h = 120) {
 }
 
 /* ---------------- natijalar sahifasi (to'liq) ---------------- */
-export function statsHTML(lay, { stars, badgesHTML, attemptsAt }) {
-  const L = LAYOUTS[lay], h = histOf(lay), D = Store.data;
-  const last = h.slice(-40), best = h.reduce((a, x) => Math.max(a, x.wpm), 0);
-  const avg = last.length ? last.reduce((a, x) => a + x.wpm, 0) / last.length : 0, accAvg = last.length ? last.reduce((a, x) => a + x.acc, 0) / last.length : 0;
-  const cov = coverage(lay), P = practiceSums(), fs = fingerStats(lay);
-  const fOrder = ['lp', 'lr', 'lm', 'li', 'ri', 'rm', 'rr', 'rp', 'th'];
-  const fspd = f => fs[f] && fs[f].c >= 3 ? 12000 / (fs[f].ms / fs[f].c) : 0, fmax = Math.max(20, ...fOrder.map(fspd));
-  const fingers = fOrder.map(f => { const o = fs[f]; const sp = fspd(f), er = o && o.n ? o.e / o.n * 100 : 0;
-    return `<div class="fm"><span>${FINGER_NAME[f]}</span><i><u style="width:${sp / fmax * 100}%"></u></i><b>${sp ? Math.round(sp) + ' WPM' : '–'}</b><em class="${er > 8 ? 'bad' : ''}">${o && o.n ? Math.round(100 - er) + '%' : ''}</em></div>`; }).join('');
-  const chars = Object.entries(D.keys[lay] || {}).filter(([c, r]) => r.n >= 5 && r.c >= 3 && c.trim());
-  const sorted = chars.map(([c, r]) => ({ c, wpm: 12000 / (r.ms / r.c), acc: 100 - r.e / r.n * 100, n: r.n })).sort((a, b) => a.wpm - b.wpm);
-  const perChar = sorted.length ? `<div class="pcs">${sorted.slice(0, 12).map(x => `<div><kbd>${esc(x.c)}</kbd><b>${Math.round(x.wpm)}</b><span>${Math.round(x.acc)}%</span></div>`).join('')}</div>` : '<p class="muted">Ma\'lumot yig\'ilmoqda: bir necha dars yozing.</p>';
-  const top = h.slice().sort((a, b) => b.wpm - a.wpm).filter(x => x.acc >= 90).slice(0, 8);
-  const bars = P.days.map(({ d, v }) => `<div class="pb"><i style="height:${Math.min(100, v.tot / 1800 * 100)}%" title="${Math.round(v.tot / 60)} daq"></i><span>${d.getDate()}</span></div>`).join('');
-  const att = D.attempts || [];
-  const hist = h.slice(-40).reverse().map(x => { const a = att.find(z => z.ref === x.at);
-    return `<div><span>${new Date(x.at).toLocaleDateString()}</span><span class="ht">${esc(x.title)}</span><b>${r1(x.wpm)} WPM</b><span>${r1(x.acc)}%</span><span class="stars sm">${x.mode === 'dars' ? stars(x.stars) : ''}</span>${a ? `<button class="pl" data-pb="${x.at}" title="Qayta ko'rish">▶</button>` : '<span></span>'}</div>`; }).join('');
-  const certs = (D.certs || []).slice().reverse().map(c => `<button class="cert-i" data-cert="${c.at}"><b>${esc(c.title)}</b><span>${r1(c.wpm)} WPM · ${r1(c.acc)}% · ${new Date(c.at).toLocaleDateString()}</span></button>`).join('');
+export function statsHTML(lay, { stars, badgesHTML, tab = 'all' }) {
+  const h = histOf(lay), D = Store.data, U = t('u_wpm');
+  const empty = `<div class="empty"><p>${t('st_none')}</p><a class="btn pri" href="#/">${t('st_go')}</a></div>`;
+  if (tab === 'keys') {
+    const cov = coverage(lay), fs = fingerStats(lay);
+    const fOrder = ['lp', 'lr', 'lm', 'li', 'ri', 'rm', 'rr', 'rp', 'th'];
+    const fspd = f => fs[f] && fs[f].c >= 3 ? 12000 / (fs[f].ms / fs[f].c) : 0, fmax = Math.max(20, ...fOrder.map(fspd));
+    const fingers = fOrder.map(f => { const o = fs[f]; const sp = fspd(f), er = o && o.n ? o.e / o.n * 100 : 0;
+      return `<div class="fm"><span>${FINGER_NAME[f]}</span><i><u style="width:${sp / fmax * 100}%"></u></i><b>${sp ? Math.round(sp) + ' ' + U : '–'}</b><em class="${er > 8 ? 'bad' : ''}">${o && o.n ? Math.round(100 - er) + '%' : ''}</em></div>`; }).join('');
+    const chars = Object.entries(D.keys[lay] || {}).filter(([c, r]) => r.n >= 5 && r.c >= 3 && c.trim());
+    const sorted = chars.map(([c, r]) => ({ c, wpm: 12000 / (r.ms / r.c), acc: 100 - r.e / r.n * 100, n: r.n })).sort((a, b) => a.wpm - b.wpm);
+    const perChar = sorted.length >= 6 ? `<div class="pcs">${sorted.slice(0, 12).map(x => `<div><kbd>${esc(x.c)}</kbd><b>${Math.round(x.wpm)}</b><span>${Math.round(x.acc)}%</span></div>`).join('')}</div>` : '<p class="muted">Ma\'lumot yig\'ilmoqda: yana bir necha dars yozing.</p>';
+    return `
+    <div class="covl"><b>${cov}%</b><div><strong>O'zlashtirilgan tugmalar</strong><span>Doim xatosiz yoziladigan harflar ulushi</span><i class="bar"><i style="width:${cov}%"></i></i></div></div>
+    <h4>Tugmalar xaritasi</h4><div id="heat" class="kbd heatk"></div><div class="legend"><i style="--c:#34d399"></i>tez <i style="--c:#38bdf8"></i>o'rtacha <i style="--c:#fbbf24"></i>sekin <i style="--c:#fb7185"></i>xato ko'p</div>
+    <h4>Barmoqlar</h4><div class="fms">${fingers}</div>
+    <h4>Eng sekin harflar</h4>${perChar}`;
+  }
+  if (tab === 'hist') {
+    if (!h.length) return empty;
+    const top = h.slice().sort((a, b) => b.wpm - a.wpm).filter(x => x.acc >= 90).slice(0, 8), att = D.attempts || [];
+    const hist = h.slice(-40).reverse().map(x => { const a = att.find(z => z.ref === x.at);
+      return `<div><span>${fmtDate(x.at)}</span><span class="ht">${esc(x.title)}</span><b>${r1(x.wpm)} ${U}</b><span>${r1(x.acc)}%</span><span class="stars sm">${x.mode === 'dars' ? stars(x.stars) : ''}</span>${a ? `<button class="pl" data-pb="${x.at}" title="Qayta ko'rish">▶</button>` : '<span></span>'}</div>`; }).join('');
+    const certs = (D.certs || []).slice().reverse().map(c => `<button class="cert-i" data-cert="${c.at}"><b>${esc(c.title)}</b><span>${r1(c.wpm)} ${U} · ${r1(c.acc)}% · ${fmtDate(c.at)}</span></button>`).join('');
+    const pn = (D.partial || {}).n || 0;
+    return `
+    <h4>Rekordlar</h4>${top.length ? `<div class="hist">${top.map((x, i) => `<div><b>${i + 1}</b><span class="ht">${esc(x.title)}</span><b>${r1(x.wpm)} ${U}</b><span>${r1(x.acc)}%</span><span>${fmtDate(x.at)}</span><span></span></div>`).join('')}</div>` : '<p class="muted">Rekord uchun aniqlik kamida 90% bo\'lishi kerak.</p>'}
+    <h4>Sertifikatlar</h4>${certs ? `<div class="certs">${certs}</div>` : '<p class="muted">Sertifikat vaqtli sinovdan yaxshi o\'tganda beriladi.</p>'}
+    <h4>Urinishlar</h4><div class="hist">${hist}</div>${pn ? `<p class="muted nt">Tugatilmagan urinishlar: ${pn}</p>` : ''}`;
+  }
+  const last = h.slice(-40), best = h.reduce((a, x) => Math.max(a, x.wpm), 0), P = practiceSums();
+  const accAvg = last.length ? last.reduce((a, x) => a + x.acc, 0) / last.length : 0;
+  const bars = P.days.map(({ d, v }) => `<div class="pb" title="${fmtDate(d)}: ${Math.round(v.tot / 60)} daq"><i style="height:${Math.min(100, v.tot / 1800 * 100)}%"></i><span>${d.getDate()}</span></div>`).join('');
   return `
-    <div class="res big"><div><b>${r1(best)}</b><span>Eng yaxshi tezlik</span></div><div><b>${r1(pts(lay))}</b><span>O'rtacha tezlik</span></div><div><b>${r1(accAvg)}%</b><span>O'rtacha aniqlik</span></div><div><b>${cov}%</b><span>Klaviatura qamrovi</span></div></div>
-    <p class="muted nt">O'rtacha tezlik so'nggi urinishlar bo'yicha hisoblanadi (qisqa mashqlar uni buzmaydi). Qamrov: doimiy xatosiz yoziladigan harflar ulushi.</p>
-    <h4>Taraqqiyot</h4><div class="legend"><i style="--c:var(--acc)"></i>WPM <i style="--c:var(--ok)"></i>Aniqlik</div>${lineChart([{ pts: last.map(x => x.wpm), color: 'var(--acc)' }, { pts: last.map(x => x.acc), color: 'var(--ok)', max: 100 }])}
-    <h4>Klaviatura xaritasi</h4><div id="heat" class="kbd heatk"></div><div class="legend"><i style="--c:#34d399"></i>tez <i style="--c:#38bdf8"></i>o'rtacha <i style="--c:#fbbf24"></i>sekin <i style="--c:#fb7185"></i>xato ko'p</div>
-    <h4>Barmoqlar bo'yicha</h4><div class="fms">${fingers}</div>
-    <h4>Eng sekin harflar</h4>${perChar}
-    <h4>Mashq vaqti</h4><div class="res big"><div><b>${hm(P.today.tot)}</b><span>Bugun</span></div><div><b>${hm(P.week.tot)}</b><span>7 kun</span></div><div><b>${hm(P.all.tot)}</b><span>Jami</span></div><div><b>${hm(P.all.typ)}</b><span>Yozish vaqti</span></div><div><b>${hm(P.all.learn)}</b><span>O'rganish vaqti</span></div><div><b>${(D.partial || {}).n || 0}</b><span>Yarim tashlangan</span></div></div>
-    <div class="pbars">${bars}</div>
-    <h4>Rekordlar jadvali</h4>${top.length ? `<div class="hist">${top.map((x, i) => `<div><b>${i + 1}</b><span class="ht">${esc(x.title)}</span><b>${r1(x.wpm)} WPM</b><span>${r1(x.acc)}%</span><span>${new Date(x.at).toLocaleDateString()}</span><span></span></div>`).join('')}</div>` : '<p class="muted">Hali natija yo\'q.</p>'}
-    ${certs ? `<h4>Sertifikatlar</h4><div class="certs">${certs}</div>` : ''}
-    ${badgesHTML}
-    <h4>Urinishlar tarixi</h4>${h.length ? `<div class="hist">${hist}</div>` : '<p class="muted">Hali urinish yo\'q.</p>'}`;
+    <div class="res r3 big"><div><b>${r1(best)}</b><span>Eng yaxshi tezlik</span></div><div><b>${r1(pts(lay))}</b><span>O'rtacha tezlik</span></div><div><b>${r1(accAvg)}%</b><span>O'rtacha aniqlik</span></div></div>
+    <p class="pline">Bugun <b>${mins(P.today.tot)}</b> · 7 kunda <b>${mins(P.week.tot)}</b> · Jami <b>${mins(P.all.tot)}</b></p>
+    ${h.length < 2 ? empty : `<h4>Taraqqiyot</h4><div class="legend"><i style="--c:var(--acc)"></i>Tezlik <i style="--c:var(--ok)"></i>Aniqlik</div>${lineChart([{ pts: last.map(x => x.wpm), color: 'var(--acc)' }, { pts: last.map(x => x.acc), color: 'var(--ok)', max: 100 }])}`}
+    <h4>${t('st_14')}</h4><div class="pbars">${bars}</div>
+    ${badgesHTML}`;
 }
 export function wireStats(root, lay, onPlay, onCert) {
   const heat = root.querySelector('#heat'); if (heat) renderHeat(heat, lay, Store.data.keys[lay] || {});
@@ -141,7 +152,7 @@ export function certSVG(c) {
   <text x="500" y="500" text-anchor="middle" font-size="40" font-weight="800" fill="url(#a)">${esc(c.title)}</text>
   <g font-size="22" text-anchor="middle" fill="#fff" font-weight="800"><text x="320" y="568">${r1(c.wpm)} WPM</text><text x="500" y="568">${r1(c.acc)}%</text><text x="680" y="568">${esc(lay)}</text></g>
   <g font-size="14" text-anchor="middle" fill="#9aa1bd"><text x="320" y="592">tezlik</text><text x="500" y="592">aniqlik</text><text x="680" y="592">yozuv</text></g>
-  <text x="500" y="636" text-anchor="middle" font-size="15" fill="#6b7290">${new Date(c.at).toLocaleDateString('uz-UZ')} · Tez yozish · eduhakimov.github.io/tez-yozish</text></svg>`;
+  <text x="500" y="636" text-anchor="middle" font-size="15" fill="#6b7290">${fmtDate(c.at)} · Tez yozish · eduhakimov.github.io/tez-yozish</text></svg>`;
 }
 export function downloadCert(c) {
   const svg = certSVG(c), img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));

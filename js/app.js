@@ -413,15 +413,18 @@ function free() {
 }
 
 /* ---------- natijalar ---------- */
+let statTab = 'all';
 function stats() {
   const lay = S().layout;
   const badgesHTML = `<h4>${t('badges')}</h4><div class="badges">${PG.BADGES.map(b => `<div class="bdg ${PG.state().badges[b.id] ? '' : 'off'}"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>`;
-  app.innerHTML = `<section class="panel wide"><h1>${t('stats_t')}</h1>
-    <div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div>
-    ${statsHTML(lay, { stars, badgesHTML })}</section>`;
+  app.innerHTML = `<section class="panel wide"><div class="phead"><h1>${t('stats_t')}</h1>
+    <div class="chips">${Object.values(LAYOUTS).map(L => `<button class="chip ${L.id === lay ? 'on' : ''}" data-l="${L.id}">${L.name}</button>`).join('')}</div></div>
+    <div class="tabs" role="tablist">${[['all', 'st_all'], ['keys', 'st_keys'], ['hist', 'st_hist']].map(([k, n]) => `<button role="tab" aria-selected="${statTab === k}" class="${statTab === k ? 'on' : ''}" data-tab="${k}">${t(n)}</button>`).join('')}</div>
+    ${statsHTML(lay, { stars, badgesHTML, tab: statTab })}</section>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.l); stats(); });
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { statTab = b.dataset.tab; stats(); });
   wireStats(app, lay, at => {
-    const h = Store.data.history.find(x => x.at === at), a = (Store.data.attempts || []).find(x => x.ref === at); if (!a) return;
+    const a = (Store.data.attempts || []).find(x => x.ref === at); if (!a) return;
     const o = document.createElement('div'); o.className = 'modal in'; o.innerHTML = `<div class="card-res"><h3>${esc(a.title)}</h3>${playbackHTML(a)}</div>`; document.body.appendChild(o);
     const stop = runPlayback(o, a); o.querySelector('#pbx').onclick = () => { stop(); o.remove(); };
   }, at => { const c = (Store.data.certs || []).find(x => x.at === at); if (c) certDialog(c, false); });
@@ -495,25 +498,32 @@ function settings() {
   const s = S();
   const sw = (k, lab) => `<label class="sw"><input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''}><i></i><span>${lab}</span></label>`;
   const sel = (k, opts) => `<select data-s="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  app.innerHTML = `<section class="panel"><h1>${t('set_t')}</h1>
-    <div class="row"><label>${t('s_lang')}</label>${sel('lang', LANGS.map(([v, l]) => [v, l]))}</div>
-    <div class="row"><label>${t('s_theme')}</label><div class="thseg">${[['dark', t('dark'), ICON_MOON], ['light', t('light'), ICON_SUN], ['auto', t('auto'), '<svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M8.500 20h7"/></svg>']].map(([v, l, ic]) => `<button data-th="${v}" class="${S().theme === v ? 'on' : ''}">${ic}<span>${l}</span></button>`).join('')}</div></div>
-    <h4>${t('look_t')}</h4>${lookHTML()}
-    <div class="row"><label>Klaviatura uslubi</label><div class="ksl">${KSTYLES.map(([k, n]) => `<button class="ks ${S().kstyle === k ? 'on' : ''}" data-ks="${k}" data-kstyle="${k}"><span class="kb mini"><i></i><i></i><i></i><i></i></span><b>${n}</b></button>`).join('')}</div></div>
-    <div class="row"><label>Qo'l yo'riqnomasi</label>${sel('hmode', [['both', "Ikki qo'l"], ['left', "Chap qo'l"], ['right', "O'ng qo'l"]])}</div>
-    <div class="row"><label>Ismingiz (sertifikat uchun)</label><input id="nm" value="${esc(S().name || '')}" maxlength="40" placeholder="Ism Familiya"></div>
-    <div class="row"><label>${t('s_size')}</label>${sel('size', [['s', 'Kichik'], ['m', 'Oddiy'], ['l', 'Katta'], ['xl', 'Juda katta'], ['xxl', 'Qulay (XXL)']])}</div>
-    <div class="row"><label>${t('s_input')}</label>${sel('input', [['physical', t('in_phys')], ['char', t('in_char')]])}</div>
-    <p class="muted">${t('input_note')}</p>
-    <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
-    ${installBtn ? `<div class="row"><label>${t('install')}</label><button class="btn pri" id="inst">${t('install')}</button></div>` : ''}
-    ${sw('block', "Xatoda to'xtash")}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}${sw('sound', t('s_sound'))}${sw('unlock', t('s_unlock'))}
-    <h4>${t('s_acc')}</h4><div id="acc"></div>
-    <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div>
-    <h4>${t('s_data')}</h4><div class="acts"><button class="btn" id="ex">${t('s_exp')}</button><button class="btn" id="im">${t('s_imp')}</button><button class="btn danger" id="rs">${t('s_reset')}</button></div>
-    <div class="acts"><button class="btn" id="exf">Faylga saqlash</button><button class="btn" id="imf">Fayldan tiklash</button><input type="file" id="imfile" accept="application/json,.json" hidden></div>
-    <p class="muted" style="margin:8px 0 0;font-size:13px">Natijalar faqat shu brauzerda saqlanadi. Brauzer tozalansa yoki boshqa qurilmaga o'tsangiz, ularni yo'qotmaslik uchun vaqti-vaqti bilan faylga saqlab qo'ying.</p>
-    <textarea id="io" rows="3" placeholder="${t('imp_ph')}" hidden></textarea></section>`;
+  app.innerHTML = `<section class="panel set"><h1>${t('set_t')}</h1>
+    <div class="scard"><h3>${t('g_lang')}</h3>
+      <div class="row"><label>${t('s_lang')}</label>${sel('lang', LANGS.map(([v, l]) => [v, l]))}</div>
+      <div class="row"><label>${t('s_script')}</label>${sel('layout', Object.values(LAYOUTS).map(L => [L.id, L.name]))}</div>
+      <div class="row"><label>${t('s_input')}</label>${sel('input', [['physical', t('in_phys')], ['char', t('in_char')]])}</div>
+      <p class="muted">${t('input_note')}</p></div>
+    <div class="scard"><h3>${t('look_t')}</h3>
+      <div class="row"><label>${t('s_theme')}</label><div class="thseg">${[['dark', t('dark'), ICON_MOON], ['light', t('light'), ICON_SUN], ['auto', t('auto'), '<svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M8.500 20h7"/></svg>']].map(([v, l, ic]) => `<button data-th="${v}" class="${S().theme === v ? 'on' : ''}">${ic}<span>${l}</span></button>`).join('')}</div></div>
+      ${lookHTML()}
+      <div class="row col"><label>Klaviatura uslubi</label><div class="ksl">${KSTYLES.map(([k, n]) => `<button class="ks ${S().kstyle === k ? 'on' : ''}" data-ks="${k}" data-kstyle="${k}"><span class="kb mini"><i></i><i></i><i></i><i></i></span><b>${n}</b></button>`).join('')}</div></div>
+      <div class="row"><label>${t('s_size')}</label>${sel('size', [['s', 'Kichik'], ['m', 'Oddiy'], ['l', 'Katta'], ['xl', 'Juda katta'], ['xxl', 'Eng katta']])}</div></div>
+    <div class="scard"><h3>${t('g_prac')}</h3>
+      ${sw('block', "Xatoda to'xtash")}
+      <div class="row"><label>${t('goal_set')}</label>${sel('goal', [[3, 3], [5, 5], [10, 10], [15, 15], [20, 20]])}</div>
+      ${sw('keyboard', t('s_kb'))}${sw('hands', t('s_hands'))}
+      <div class="row"><label>Qo'l yo'riqnomasi</label>${sel('hmode', [['both', "Ikki qo'l"], ['left', "Chap qo'l"], ['right', "O'ng qo'l"]])}</div></div>
+    <div class="scard"><h3>${t('g_sound')}</h3>
+      ${sw('sound', t('s_sound'))}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}</div>
+    <div class="scard"><h3>${t('s_data')}</h3>
+      <div class="row"><label>Ismingiz (sertifikat uchun)</label><input id="nm" value="${esc(S().name || '')}" maxlength="40" placeholder="Ism Familiya"></div>
+      <div id="acc"></div>
+      <p class="muted">Natijalar faqat shu brauzerda saqlanadi. Brauzer tozalansa yoki boshqa qurilmaga o'tsangiz, ularni yo'qotmaslik uchun vaqti-vaqti bilan faylga saqlab qo'ying.</p>
+      <div class="acts"><button class="btn" id="exf">Faylga saqlash</button><button class="btn" id="imf">Fayldan tiklash</button>${installBtn ? `<button class="btn" id="inst">${t('install')}</button>` : ''}<button class="btn danger" id="rs">${t('s_reset')}</button><input type="file" id="imfile" accept="application/json,.json" hidden></div></div>
+    <div class="scard"><h3>${t('g_more')}</h3>
+      ${sw('unlock', t('s_unlock'))}
+      <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div></div></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
   });
@@ -521,8 +531,6 @@ function settings() {
   app.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { Store.setting('kstyle', b.dataset.ks); applySettings(); settings(); });
   if ($('#nm')) $('#nm').onchange = e => Store.setting('name', e.target.value.trim());
   if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
-  $('#ex').onclick = () => { const io = $('#io'); io.hidden = false; io.value = Store.exportJSON(); io.select(); try { navigator.clipboard.writeText(io.value); } catch (e) { /* */ } };
-  $('#im').onclick = () => { const io = $('#io'); if (io.hidden || !io.value.trim()) { io.hidden = false; io.value = ''; io.focus(); return; } try { Store.importJSON(io.value); applySettings(); settings(); } catch (e) { alert('Format xato'); } };
   $('#exf').onclick = () => { const a = document.createElement('a'), d = new Date().toISOString().slice(0, 10); a.href = URL.createObjectURL(new Blob([Store.exportJSON()], { type: 'application/json' })); a.download = `tez-yozish-${d}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   $('#imf').onclick = () => $('#imfile').click();
   $('#imfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { if (!confirm("Joriy natijalar shu fayldagilar bilan almashtiriladi. Davom etasizmi?")) return; Store.importJSON(String(r.result)); applySettings(); settings(); } catch (err) { alert("Fayl formati noto'g'ri"); } }; r.readAsText(f); };

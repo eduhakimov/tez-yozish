@@ -531,3 +531,27 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
   .sr .lt .xb,.sr .lt span{display:none} .slinks .btn{flex:1;justify-content:center;padding:8px}
   .rhead{flex-wrap:wrap} .hmain .stage{padding:12px} .lgrid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px 4px} .cc{width:48px;height:48px;font-size:17px} .cl{font-size:11px}
 }
+
+/* ---------- M4: Sozlamalar guruhlari, Natijalar bo'limlari ---------- */
+.panel.set{max-width:760px}
+.scard{margin-top:16px;padding:4px 24px 8px;border-radius:20px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.scard>h3{margin:16px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700}
+.scard>:last-child{border-bottom:0} .scard>p.muted{margin:12px 0}
+.scard .acts{justify-content:flex-start;margin:12px 0 16px} .scard .acts .btn{padding:8px 16px;font-size:14px;border-radius:12px}
+.scard .row.col{flex-direction:column;align-items:flex-start}
+.scard select,.scard .row input{max-width:60%}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px} .phead h1{margin:0} .phead .chips{margin:0} .phead .chip{padding:8px 16px;font-size:13.5px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--surf);border:1px solid var(--line);margin-bottom:24px}
+.tabs button{flex:1;padding:12px 8px;border:0;border-radius:12px;background:transparent;font-weight:700;color:var(--mut);transition:.2s} .tabs button:hover{color:var(--fg)}
+.tabs button.on{background:var(--bg2);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.18),inset 0 -2px 0 var(--acc)}
+.panel .res.big div{padding:16px;text-align:left} .panel .res.big{gap:12px;margin:0}
+.pline{margin:16px 0 0;padding:12px 16px;border-radius:16px;background:var(--surf);color:var(--mut);font-size:14.5px} .pline b{color:var(--fg)}
+.empty{margin:24px 0;padding:32px 24px;border-radius:20px;border:1px dashed var(--line);text-align:center} .empty p{margin:0 0 16px;color:var(--mut)}
+.covl{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surf)} .covl>b{font:800 30px var(--fb);min-width:72px;background:var(--g2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.covl>div{flex:1;min-width:0} .covl strong{display:block} .covl span{color:var(--mut);font-size:13px} .covl .bar{display:block}
+@media(max-width:700px){
+  .scard{padding:4px 16px 8px} .scard .row{flex-wrap:wrap} .scard select,.scard .row input{max-width:100%}
+  .panel .res.r3.big{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .panel .res.big div{padding:12px 8px} .panel .res.big b{font-size:22px} .panel .res.big span{font-size:10px;letter-spacing:.02em}
+}
+.panel .hist div{grid-template-columns:90px 1fr 116px 56px 88px 40px} .panel .hist b{white-space:nowrap}
+@media(max-width:700px){.panel .hist div{grid-template-columns:76px minmax(0,1fr) auto 40px;font-size:13px} .panel .hist .ht{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .panel .hist div>:nth-child(n+5){display:none}}
