@@ -11,6 +11,7 @@ import './strings.js';
 import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
+import { ielts } from './ielts.js';
 import * as Cloud from './cloud.js';
 import { art, medal } from './art.js';
 import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSVG, applyScene, LOOKS, LOOK_CATS, resolveLook, injectLooks, lookVars } from './scenes.js';
@@ -33,7 +34,7 @@ function applySettings() {
   const tb = $('#thbtn'); if (tb) { tb.innerHTML = th === 'light' ? ICON_MOON : ICON_SUN; tb.title = th === 'light' ? 'Tungi rejim' : 'Kunduzgi rejim'; tb.setAttribute('aria-label', tb.title); tb.onclick = () => { Store.setting('theme', th === 'light' ? 'dark' : 'light'); applySettings(); if (location.hash.startsWith('#/sozlama')) settings(); }; }
   document.documentElement.dataset.size = S().size; document.documentElement.dataset.kstyle = S().kstyle || 'standard';
   const A = S().a11y || {}; document.documentElement.dataset.a11y = ['low', 'dys', 'blind', 'deaf'].filter(k => A[k]).join(' ') || 'none';
-  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
+  $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/ielts', 'nav_ielts'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
   $('#bnav').innerHTML = [['#/', 'nav_lessons', NAVIC.home], ['#/sinov', 'nav_test', ICON.test], ['#/oyin', 'nav_game', ICONG()], ['#/natija', 'nav_stats', ICON.stats]]
     .map(([h, k, ic]) => `<a href="${h}">${ic}<span>${t(k)}</span></a>`).join('') + `<button type="button" id="bn-more">${NAVIC.more}<span>${t('nav_more')}</span></button>`;
@@ -48,7 +49,7 @@ const NAVIC = { home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0
 /* telefon: pastki menyudagi "Yana" varaqasi */
 function moreSheet() {
   const o = document.createElement('div'); o.className = 'modal in sheet';
-  o.innerHTML = `<div class="card-res"><h3>${t('nav_more')}</h3><div class="shl">${[['#/erkin', 'nav_free'], ['#/reyting', 'nav_rank'], ['#/daraja', 'lv_page'], ['#/qulaylik', 'nav_a11y'], ['#/sozlama', 'nav_set']].map(([h, k]) => `<a class="btn" href="${h}">${t(k)}</a>`).join('')}</div></div>`;
+  o.innerHTML = `<div class="card-res"><h3>${t('nav_more')}</h3><div class="shl">${[['#/erkin', 'nav_free'], ['#/ielts', 'nav_ielts'], ['#/reyting', 'nav_rank'], ['#/daraja', 'lv_page'], ['#/qulaylik', 'nav_a11y'], ['#/sozlama', 'nav_set']].map(([h, k]) => `<a class="btn" href="${h}">${t(k)}</a>`).join('')}</div></div>`;
   document.body.appendChild(o); o.onclick = e => { if (e.target === o || e.target.closest('a')) o.remove(); };
 }
 function hud() {
@@ -643,10 +644,10 @@ function route() {
   leave();
   const [, p, a, b] = location.hash.split('/');
   document.querySelectorAll('#nav a,#bnav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
-  { const mb = $('#bn-more'); if (mb) mb.classList.toggle('on', ['erkin', 'reyting', 'daraja', 'qulaylik', 'sozlama'].includes(p)); const sh = $('.sheet'); if (sh) sh.remove(); }
+  { const mb = $('#bn-more'); if (mb) mb.classList.toggle('on', ['erkin', 'ielts', 'reyting', 'daraja', 'qulaylik', 'sozlama'].includes(p)); const sh = $('.sheet'); if (sh) sh.remove(); }
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
-  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
+  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'ielts') ielts(app); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
   else home();
 }
 applySettings();
