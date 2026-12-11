@@ -1,10 +1,10 @@
 /* O'zbekcha matn bazasi va yozuv o'tkazgichlar sinovi */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, ISMLAR, MULOQOT, SANALAR, toNew, toCyr } from '../js/words.js';
+import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, ISMLAR, MULOQOT, SANALAR, MAVZULAR, toNew, toCyr } from '../js/words.js';
 import { LAYOUTS } from '../js/layouts.js';
 
-const all = [...MAQOLLAR, ...GAPLAR, ...HIKOYALAR, ...ISMLAR, ...MULOQOT, ...SANALAR];
+const all = [...MAQOLLAR, ...GAPLAR, ...HIKOYALAR, ...ISMLAR, ...MULOQOT, ...SANALAR, ...MAVZULAR.map(m => m[1])];
 
 test("so'zlar: takrorsiz, kichik harf, faqat lotin harfi, apostrof va defis", () => {
   assert.ok(WORDS.length > 450, "so'zlar kam: " + WORDS.length);

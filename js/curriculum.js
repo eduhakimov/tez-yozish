@@ -1,7 +1,7 @@
 /* Kurs generatori: tugma guruhlaridan (tugma o'rni bo'yicha) har tartib uchun darslar quradi.
    Matn har doim bir xil chiqadi (urug'langan tasodifiy son), shuning uchun natijalarni solishtirish mumkin. */
 import { LAYOUTS, fingerOf, FINGER_NAME, ROW_NAME } from './layouts.js';
-import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, ISMLAR, MULOQOT, SANALAR, convert } from './words.js';
+import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, ISMLAR, MULOQOT, SANALAR, MAVZULAR, convert } from './words.js';
 import { EN_WORDS, AC_WORDS, EN_SENT, EN_STORIES, T1_PHRASES, T1_MODELS, T2_LINKERS, T2_THESIS, T2_PARAGRAPHS } from './en-data.js';
 
 function rng(seedStr) {
@@ -106,6 +106,7 @@ export function buildCourse(layoutId) {
     mk(st, `${sid}r2`, `${title}: sinov`, 'words', 'text', makeWords(L, known, rowChars, 150, rng(`${layoutId}${sid}r2`)), goalBase + 5, { test: true });
     mk(st, `${sid}d`, 'Dinamik mashq', 'dynamic', 'text', makeWords(L, known, rowChars, 110, rng(`${layoutId}${sid}dd`)), goalBase + 4, { dynamic: true, hint: "Bu mashq zaif tugma va juftliklaringizdan avtomatik tuziladi." });
     if (sid === 'h') mk(st, 'hg', "O'yin: so'z yomg'iri", 'game', 'game', '', 0, { game: 'rain', need: 6 });
+    if (sid === 't' && L.script !== 'en') mk(st, 'tg', "O'yin: so'z yomg'iri", 'game', 'game', '', 0, { game: 'rain', need: 8 });
     if (sid === 'p') mk(st, 'pg', "O'yin: samolyot", 'game', 'game', '', 0, { game: 'plane', need: 8 });
     stages.push(st);
   }
@@ -137,6 +138,7 @@ export function buildCourse(layoutId) {
     const st = { id: 'w', title: "So'zlar", desc: "Barcha harflar bilan oddiy o'zbekcha so'zlar.", lessons: [] };
     const letters = known.filter(isLetter);
     for (let i = 0; i < 5; i++) mk(st, `w${i + 1}`, `So'zlar ${i + 1}`, 'words', 'text', makeWords(L, known, [], 120 + i * 20, rng(`${layoutId}w${i}`)), 15 + i * 2);
+    if (L.script !== 'en') mk(st, 'wg', "O'yin: samolyot", 'game', 'game', '', 0, { game: 'plane', need: 10 });
     stages.push(st);
   }
 
@@ -248,6 +250,8 @@ export function buildCourse(layoutId) {
       ex(ISMLAR.join(' '), 1, 'Ism va joy nomlari');
       ex(MULOQOT.join(' '), 2, 'Kundalik muloqot');
       ex(SANALAR.join(' '), 3, 'Oylar, kunlar va fasllar');
+      MAVZULAR.forEach(([t, x], i) => mk(st, `m5${i + 1}`, t, 'text', 'text', sanitize(L, convert(x, L.script)), 24 + Math.min(i, 12)));
+      mk(st, 'mg', "O'yin: so'z yomg'iri", 'game', 'game', '', 0, { game: 'rain', need: 10 });
     }
     stages.push(st);
   }
