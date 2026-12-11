@@ -581,3 +581,13 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* Klaviatura uslublarida ham navbatdagi va ushlab turiladigan tugma rangi ko'rinsin */
 :root[data-kstyle] .key.next,:root[data-kstyle] .key.intro{background:var(--c,var(--acc));color:#0a0c14;border-color:transparent}
 :root[data-kstyle] .key.hold{background:var(--warn);color:#0a0c14;border-color:transparent}
+
+/* ---------- fon sahnasi matnga xalaqit bermasin ---------- */
+/* kartalar ostida deyarli shaffof bo'lmagan qatlam: quyosh, to'r, daraxtlar matn orqasidan ko'rinmaydi */
+.hmain .stage{background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 10%,transparent),transparent 60%),color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.side{background:color-mix(in srgb,var(--bg2) 90%,transparent)}
+:root[data-look]:not([data-look=klassik]) #bg{opacity:.6}
+:root[data-theme=light][data-look]:not([data-look=klassik]) #bg{opacity:.42}
+/* dars nomlari qo'shni katakka chiqib ketmasin */
+.lgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))} .cl{width:100%;font-size:11.5px;letter-spacing:-.01em}
+@media(max-width:700px){.lgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))} .cl{font-size:10.5px}}
