@@ -60,6 +60,7 @@ const CYR = build(
 export const LAYOUTS = {
   lotin:  { id: 'lotin',  name: 'Lotin',        sub: "o' va g' apostrof bilan",   map: LAT, script: 'lat' },
   yangi:  { id: 'yangi',  name: 'Yangi alifbo', sub: 'ş ç ö ğ (2026)',            map: NEW, script: 'new' },
+  english:{ id: 'english',name: 'English',      sub: 'IELTS Writing uchun',       map: LAT, script: 'en' },
   kirill: { id: 'kirill', name: 'Кирилл',       sub: 'ў қ ғ ҳ',                   map: CYR, script: 'cyr' }
 };
 

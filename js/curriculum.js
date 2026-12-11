@@ -2,6 +2,7 @@
    Matn har doim bir xil chiqadi (urug'langan tasodifiy son), shuning uchun natijalarni solishtirish mumkin. */
 import { LAYOUTS, fingerOf, FINGER_NAME, ROW_NAME } from './layouts.js';
 import { WORDS, MAQOLLAR, GAPLAR, HIKOYALAR, convert } from './words.js';
+import { EN_WORDS, AC_WORDS, EN_SENT, EN_STORIES, T1_PHRASES, T1_MODELS, T2_LINKERS, T2_THESIS, T2_PARAGRAPHS } from './en-data.js';
 
 function rng(seedStr) {
   let h = 2166136261;
@@ -11,11 +12,11 @@ function rng(seedStr) {
 }
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 const isLetter = c => /\p{L}/u.test(c);
-const VOWELS = { lat: 'aeiou', new: 'aeiou', cyr: 'аеиоуэўяюё' };
+const VOWELS = { en: 'aeiou', lat: 'aeiou', new: 'aeiou', cyr: 'аеиоуэўяюё' };
 
 const poolCache = {};
 function pool(L) {
-  return poolCache[L.id] || (poolCache[L.id] = [...new Set(WORDS.map(w => convert(w, L.script)))].filter(w => [...w].every(c => L.char[c])));
+  return poolCache[L.id] || (poolCache[L.id] = [...new Set((L.script === 'en' ? [...EN_WORDS, ...AC_WORDS] : WORDS).map(w => convert(w, L.script)))].filter(w => [...w].every(c => L.char[c])));
 }
 function sanitize(L, text) {
   return [...text].map(c => (L.char[c] || c === ' ') ? c : (c === '—' || c === '–' ? '-' : '')).join('').replace(/\s+/g, ' ').trim();
@@ -73,7 +74,7 @@ function groupsFor(L) {
   const S = L.script;
   const home = [['KeyF','KeyJ'],['KeyD','KeyK'],['KeyS','KeyL'],['KeyA','Semicolon'],['KeyG','KeyH'],['Quote']];
   const top = [['KeyR','KeyU'],['KeyE','KeyI'],['KeyW','KeyO'],['KeyQ','KeyY'],['KeyP','KeyT'],
-    S === 'lat' ? null : (S === 'new' ? ['BracketLeft'] : ['BracketLeft','BracketRight'])].filter(Boolean);
+    (S === 'lat' || S === 'en') ? null : (S === 'new' ? ['BracketLeft'] : ['BracketLeft','BracketRight'])].filter(Boolean);
   const bottom = [['KeyV','KeyM'],['KeyC','Comma'],['KeyX','Period'],['KeyZ','Slash'],['KeyB','KeyN']];
   return { home, top, bottom };
 }
@@ -188,7 +189,7 @@ export function buildCourse(layoutId) {
   }
 
   // Adashtiriladigan so'zlar (imlosi yaqin so'zlar guruhi)
-  {
+  if (L.script !== 'en') {
     const st = { id: 'x', title: "Adashtiriladigan so'zlar", desc: "Yozilishi o'xshash so'zlar: o', g', sh, ch harflariga e'tibor bering.", lessons: [] };
     const G = [["ot", "o't", "oq", "o'q", "ol", "o'l"], ["bor", "bo'r", "boy", "bo'y", "bol", "bo'l"], ["qul", "qo'l", "qo'y", "quy", "qon", "qor"], ["top", "to'p", "tor", "to'r", "toy", "to'y"], ["kul", "ko'l", "ko'z", "ko'r", "ko'k", "kun"], ["shahar", "sahar", "choy", "soy", "chin", "sin"], ["ong", "o'ng", "ang", "dono", "dona", "do'st"], ["sirka", "shirka", "sho'r", "so'z", "sho'x", "sox"]];
     G.forEach((g, i) => {
@@ -200,7 +201,7 @@ export function buildCourse(layoutId) {
   }
 
   // Qo'shimchalar va tez-tez uchraydigan juftliklar
-  {
+  if (L.script !== 'en') {
     const st = { id: 'q', title: "Qo'shimchalar va juftliklar", desc: "O'zbek tilida tez-tez uchraydigan qo'shimchalar: lar, dan, ning, lik, siz...", lessons: [] };
     const base = pool(L).filter(w => w.length >= 3 && w.length <= 6);
     const SUF = [['lar', 'dan'], ['ning', 'ni'], ['lik', 'siz'], ['chi', 'roq'], ['imiz', 'ingiz'], ['gan', 'moq']];
@@ -234,9 +235,23 @@ export function buildCourse(layoutId) {
   {
     const st = { id: 'm', title: 'Matnlar', desc: "Maqollar, gaplar va qisqa hikoyalar: haqiqiy matn bilan mashq.", lessons: [] };
     const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
-    chunk(MAQOLLAR, 3).forEach((a, i) => mk(st, `m1${i + 1}`, `Maqollar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 18 + i));
-    chunk(GAPLAR, 5).forEach((a, i) => mk(st, `m2${i + 1}`, `Gaplar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 20 + i * 2));
-    HIKOYALAR.forEach((h, i) => mk(st, `m3${i + 1}`, `Hikoya ${i + 1}`, 'text', 'text', sanitize(L, convert(h, L.script)), 24 + i * 2));
+    const SRC = srcOf(L);
+    if (L.script !== 'en') chunk(SRC.mq, 3).forEach((a, i) => mk(st, `m1${i + 1}`, `Maqollar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 18 + i));
+    chunk(SRC.gp, 5).forEach((a, i) => mk(st, `m2${i + 1}`, `Gaplar ${i + 1}`, 'text', 'text', sanitize(L, convert(a.join(' '), L.script)), 20 + i * 2));
+    SRC.hk.forEach((h, i) => mk(st, `m3${i + 1}`, `Hikoya ${i + 1}`, 'text', 'text', sanitize(L, convert(h, L.script)), 24 + i * 2));
+    stages.push(st);
+  }
+
+  // IELTS Writing (faqat ingliz tili): Task 1 va Task 2 iboralari, bog'lovchilar, namunalar
+  if (L.script === 'en') {
+    const st = { id: 'e', title: 'IELTS Writing', desc: "Imtihonda eng ko'p kerak bo'ladigan iboralar, bog'lovchilar va namunaviy javoblar. Ularni qo'lda yozib, tez va xatosiz yozishni o'rganing.", lessons: [] };
+    const chunk2 = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
+    chunk2(T1_PHRASES, 5).forEach((a, i) => mk(st, `e1${i + 1}`, `Task 1: iboralar ${i + 1}`, 'text', 'text', sanitize(L, a.join(' ')), 25 + i * 2));
+    mk(st, 'e2', 'Task 1: sarlavha va xulosa', 'text', 'text', sanitize(L, T1_MODELS.slice(0, 2).join(' ')), 30);
+    mk(st, 'e3', 'Task 1: jadval va diagramma', 'text', 'text', sanitize(L, T1_MODELS.slice(2, 5).join(' ')), 32);
+    mk(st, 'e4', "Task 2: bog'lovchi so'zlar", 'text', 'text', sanitize(L, T2_LINKERS.join(' ')), 28);
+    mk(st, 'e5', 'Task 2: tezis jumlalar', 'text', 'text', sanitize(L, T2_THESIS.join(' ')), 30);
+    T2_PARAGRAPHS.forEach((p, i) => mk(st, `e6${i + 1}`, `Task 2: ${p.topic}`, 'text', 'text', sanitize(L, p.text), 32 + i));
     stages.push(st);
   }
 
@@ -256,13 +271,15 @@ export function buildCourse(layoutId) {
   return (courses[layoutId] = { layoutId, stages, lessons, byId });
 }
 
+function srcOf(L) { return L.script === 'en' ? { mq: EN_SENT, gp: T1_PHRASES, hk: EN_STORIES } : { mq: MAQOLLAR, gp: GAPLAR, hk: HIKOYALAR }; }
 /* Test matni uchun oqim (vaqtli sinov, erkin mashq) */
 export function testText(layoutId, kind, seed) {
   const L = LAYOUTS[layoutId]; const r = rng(layoutId + kind + seed);
   const conv = a => a.map(s => sanitize(L, convert(s, L.script)));
-  if (kind === 'maqol') return shuffle(conv(MAQOLLAR), r).join(' ') + ' ' + shuffle(conv(GAPLAR), r).join(' ');
-  if (kind === 'gap') return shuffle(conv(GAPLAR), r).join(' ') + ' ' + shuffle(conv(MAQOLLAR), r).join(' ');
-  if (kind === 'hikoya') return shuffle(conv(HIKOYALAR), r).join(' ') + ' ' + shuffle(conv(GAPLAR), r).join(' ');
+  const SR = srcOf(L);
+  if (kind === 'maqol') return shuffle(conv(SR.mq), r).join(' ') + ' ' + shuffle(conv(SR.gp), r).join(' ');
+  if (kind === 'gap') return shuffle(conv(SR.gp), r).join(' ') + ' ' + shuffle(conv(SR.mq), r).join(' ');
+  if (kind === 'hikoya') return shuffle(conv(SR.hk), r).join(' ') + ' ' + shuffle(conv(SR.gp), r).join(' ');
   const p = pool(L); const o = []; for (let i = 0; i < 260; i++) o.push(pick(r, p)); return o.join(' ');
 }
 function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

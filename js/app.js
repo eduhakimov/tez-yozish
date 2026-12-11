@@ -117,7 +117,7 @@ function home() {
       <div class="cta">${go}<a class="btn big" href="#/sinov">${t('m_test')}</a></div>
       <div class="demo" aria-hidden="true"><span id="dm"></span><i class="caret"></i></div></div>
       <div class="hr"><div class="bubble">${hi}</div><div class="mw big">${mascot('idle', 220, 'float')}</div>
-        <span class="fk k1">${L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O‘'}</span><span class="fk k2">${L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G‘'}</span><span class="fk k3">${L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>`;
+        <span class="fk k1">${L.script === 'en' ? 'T1' : L.script === 'cyr' ? 'Қ' : L.script === 'new' ? 'Ş' : 'O‘'}</span><span class="fk k2">${L.script === 'en' ? 'T2' : L.script === 'cyr' ? 'Ў' : L.script === 'new' ? 'Ğ' : 'G‘'}</span><span class="fk k3">${L.script === 'en' ? 'Aa' : L.script === 'cyr' ? 'Ҳ' : L.script === 'new' ? 'Ö' : 'Sh'}</span></div></section>`;
   const side = `<aside class="side ${ret ? 'ret' : ''}">
     ${ret ? `<div class="shi"><div class="mw">${mascot('idle', 56)}</div><p>${done === c.lessons.length ? t('all_done') : hi}</p></div>${go}` : ''}
     <div class="sr">${ring(g.todaySec / goalSec, 48, 6, Math.min(99, Math.floor(g.todaySec / 60)))}<div><b>${t('goal_min', { a: Math.floor(g.todaySec / 60), b: g.goal })}</b><span>${t('daily')}</span></div></div>
@@ -138,7 +138,7 @@ function home() {
   /* yozish namoyishi (faqat yangi kelgan odamga) */
   const dm = $('#dm'); let iv = 0;
   if (dm) {
-    const mq = convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script); let k = 0, hold = 0;
+    const mq = L.script === 'en' ? 'The graph illustrates a steady rise in sales.' : convert(MAQOLLAR[Math.floor(Date.now() / 86400000) % MAQOLLAR.length], L.script); let k = 0, hold = 0;
     if (S().motion === false) dm.textContent = mq;
     else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 14; k = 0; } dm.textContent = mq.slice(0, k); }, 70);
   }

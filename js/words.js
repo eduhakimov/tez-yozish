@@ -116,5 +116,6 @@ export function toCyr(src) {
 }
 
 export function convert(text, script) {
+  if (script === 'en') return text;
   return script === 'new' ? toNew(text) : script === 'cyr' ? toCyr(text) : text;
 }
