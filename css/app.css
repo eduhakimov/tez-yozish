@@ -592,4 +592,8 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* kartasiz sahifalar (Sinov, Erkin matn, Natijalar...): tayyor ko'rinishda matn ostiga shisha qatlam */
 :root[data-look]:not([data-look=klassik]) .panel{padding:22px 26px 26px;border-radius:26px;background:color-mix(in srgb,var(--bg) 84%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media(max-width:700px){:root[data-look]:not([data-look=klassik]) .panel{padding:14px 14px 18px;border-radius:20px}}
-
+/* O'zimiz chizgan illyustratsiyalar (js/art.js) */
+.art{display:block;width:min(300px,78%);height:auto;margin:0 auto 6px;overflow:visible;filter:drop-shadow(0 14px 28px color-mix(in srgb,var(--acc) 28%,transparent));animation:artfloat 6s ease-in-out infinite}
+.art text{font-family:var(--fb)} .emp{text-align:center;padding:10px 0} .emp p{margin:6px auto 0;max-width:420px}
+@keyframes artfloat{50%{transform:translateY(-6px)}}
+:root[data-motion=off] .art{animation:none} @media(prefers-reduced-motion:reduce){.art{animation:none}}

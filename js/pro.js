@@ -1,6 +1,7 @@
 /* Chuqur tahlil, ko'rsatma rasmlari, qayta ko'rish, sertifikat, Mundarija, qulaylik, fikr-mulohaza.
    Barcha ma'lumot brauzerda (localStorage): hisob ham, server ham, reklama ham yo'q. */
 import { Store } from './store.js';
+import { art } from './art.js';
 import { LAYOUTS, FINGER_NAME, fingerOf } from './layouts.js';
 import { renderHeat } from './kbd.js';
 import { t } from './i18n.js';
@@ -84,7 +85,7 @@ export function lineChart(series, h = 120) {
 /* ---------------- natijalar sahifasi (to'liq) ---------------- */
 export function statsHTML(lay, { stars, badgesHTML, tab = 'all' }) {
   const h = histOf(lay), D = Store.data, U = t('u_wpm');
-  const empty = `<div class="empty"><p>${t('st_none')}</p><a class="btn pri" href="#/">${t('st_go')}</a></div>`;
+  const empty = `<div class="empty">${art('chart')}<p>${t('st_none')}</p><a class="btn pri" href="#/">${t('st_go')}</a></div>`;
   if (tab === 'keys') {
     const cov = coverage(lay), fs = fingerStats(lay);
     const fOrder = ['lp', 'lr', 'lm', 'li', 'ri', 'rm', 'rr', 'rp', 'th'];

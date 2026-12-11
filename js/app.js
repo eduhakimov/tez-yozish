@@ -12,6 +12,7 @@ import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
 import * as Cloud from './cloud.js';
+import { art } from './art.js';
 import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSVG, applyScene, LOOKS, LOOK_CATS, resolveLook, injectLooks, lookVars } from './scenes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -625,10 +626,10 @@ function account() {
 async function rank() {
   app.innerHTML = `<section class="panel"><h1>${t('rk_t')}</h1><p class="muted">${t('rk_d')}</p><div id="rk"></div></section>`;
   const box = $('#rk');
-  if (!Cloud.enabled) { box.innerHTML = `<p class="muted">${t('acc_off')}</p>`; return; }
+  if (!Cloud.enabled) { box.innerHTML = `<div class="emp">${art('podium')}<p class="muted">${t('acc_off')}</p></div>`; return; }
   await Cloud.init();
   const me = Cloud.current().user;
-  if (!me) box.innerHTML = `<p class="muted">${t('rk_login')}</p><a class="btn pri" href="#/sozlama">${t('rk_go')}</a>`;
+  if (!me) box.innerHTML = `<div class="emp">${art('cloud')}</div><p class="muted">${t('rk_login')}</p><a class="btn pri" href="#/sozlama">${t('rk_go')}</a>`;
   try {
     const rows = await Cloud.top();
     if (!rows.length) { if (me) box.innerHTML = `<p class="muted">${t('rk_empty')}</p>`; return; }
