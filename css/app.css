@@ -594,3 +594,8 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* kartasiz sahifalar (Sinov, Erkin matn, Natijalar...): tayyor ko'rinishda matn ostiga shisha qatlam */
 :root[data-look]:not([data-look=klassik]) .panel{padding:22px 26px 26px;border-radius:26px;background:color-mix(in srgb,var(--bg) 84%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media(max-width:700px){:root[data-look]:not([data-look=klassik]) .panel{padding:14px 14px 18px;border-radius:20px}}
+
+/* ---------- 3D qo'llar ---------- */
+.hnd .h3{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.66}
+.hnd.h3d .hands{display:none}
+:root[data-theme=light] .hnd .h3{opacity:.72}

@@ -109,7 +109,7 @@ export function renderHands(el, kbdEl) {
   el.innerHTML = '<svg class="hands" aria-hidden="true"></svg>';
   const svg = el.firstChild, uid = ++HUID;
   const st = { fingers: [], hold: '', codes: [], anc: '', dn: {} };
-  let G = null, raf = 0, all = [], sig = '';
+  let G = null, raf = 0, all = [], sig = '', h3 = null;
   const still = () => document.documentElement.dataset.motion === 'off';
   const fOf = c => c === 'ShiftLeft' ? 'lp' : c === 'ShiftRight' ? 'rp' : fingerOf(c);
   function layout() {
@@ -119,7 +119,7 @@ export function renderHands(el, kbdEl) {
     const sg = [wr.width, wr.height, keys.KeyA.join(), keys.Space.join()].join('|'); if (sg === sig && G) return; sig = sg;
     const p = keys.KeyS[0] - keys.KeyA[0], yh = keys.KeyA[1], ys = keys.Space[1], W = r1(wr.width), Ht = r1(wr.height);
     svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
-    G = { keys, p, hands: {} };
+    G = { keys, p, hands: {}, W, H: Ht };
     let defs = '', html = '';
     for (const h of ['l', 'r']) {
       const s = h === 'l' ? 1 : -1, fs = {};
@@ -184,6 +184,7 @@ export function renderHands(el, kbdEl) {
   function tick() { raf = 0; if (!G) return; const far = step(.3); if (far < .4) step(1); paint(); if (far >= .4) raf = requestAnimationFrame(tick); }
   function paint() {
     if (!G) return;
+    if (h3 && !h3.dead) { h3.paint(G, st); return; }      // 3D qo'l ishlayotgan bo'lsa SVG chizilmaydi
     for (const h of ['l', 'r']) {
       const H = G.hands[h], [ox, oy] = H.off;
       H.pm.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`); H.kn.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`);
@@ -196,8 +197,10 @@ export function renderHands(el, kbdEl) {
       one(H.th);
     }
   }
-  const mark = () => all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!st.hold && f === st.hold); n.classList.toggle('on', st.fingers.includes(f) && f !== st.hold); n.classList.toggle('anc', !!st.anc && f === st.anc); n.classList.toggle('dn', !!st.dn[f]); });
+  const mark = () => { all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!st.hold && f === st.hold); n.classList.toggle('on', st.fingers.includes(f) && f !== st.hold); n.classList.toggle('anc', !!st.anc && f === st.anc); n.classList.toggle('dn', !!st.dn[f]); }); if (h3 && !h3.dead && G) h3.paint(G, st); };
   layout();
+  /* 3D qo'l: faqat qo'llar ko'rinadigan ekranda yuklanadi; yuklanmasa 2D qo'l qoladi */
+  if (el.offsetWidth && !window.__no3d) import('./hands3d.js').then(m => m.create(el)).then(o => { if (o) { h3 = o; el.classList.add('h3d'); paint(); } }).catch(() => {});
   if (window.ResizeObserver && kbdEl) new ResizeObserver(() => layout()).observe(kbdEl);
   const side = code => /Left$/.test(code) ? 'l' : /Right$/.test(code) ? 'r' : '';
   return {
@@ -210,7 +213,7 @@ export function renderHands(el, kbdEl) {
     /* langar: bu barmoq bosh qatorda tinch turadi */
     anchor(f) { st.anc = f || ''; mark(); },
     /* qo'l yo'riqnomasi rejimi: both | left | right */
-    mode(m) { el.classList.remove('hm-left', 'hm-right'); if (m === 'left') el.classList.add('hm-left'); else if (m === 'right') el.classList.add('hm-right'); }
+    mode(m) { el.classList.remove('hm-left', 'hm-right'); if (m === 'left') el.classList.add('hm-left'); else if (m === 'right') el.classList.add('hm-right'); paint(); }
   };
 }
 

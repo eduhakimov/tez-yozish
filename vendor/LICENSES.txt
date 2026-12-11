@@ -1,0 +1,4 @@
+vendor/three/   three.js r170 (https://threejs.org), MIT License, Copyright (c) 2010-2024 three.js authors.
+                GLTFLoader.js va BufferGeometryUtils.js: import yo'llari mahalliy faylga moslab o'zgartirilgan.
+vendor/hand/    left.glb, right.glb: @webxr-input-profiles/assets 1.0.20, "generic-hand" modeli
+                (https://github.com/immersive-web/webxr-input-profiles), MIT License.
