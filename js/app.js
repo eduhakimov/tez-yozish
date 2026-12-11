@@ -19,7 +19,7 @@ import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSV
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const S = () => Store.data.settings;
-const KSTYLES = [['standard', 'Oddiy'], ['glass', 'Shisha'], ['marble', 'Marmar'], ['cartoon', 'Multfilm'], ['classic', 'Klassik'], ['modern', 'Zamonaviy'], ['wobbly', 'Yumshoq'], ['colorful', 'Rangli']];
+const KSTYLES = [['standard', 'Oddiy'], ['minimal', 'Minimal'], ['neon', 'Neon'], ['glass', 'Shisha'], ['marble', 'Marmar'], ['cartoon', 'Multfilm'], ['classic', 'Klassik'], ['modern', 'Zamonaviy'], ['wobbly', 'Yumshoq'], ['colorful', 'Rangli']];
 let run = null, cleanup = null;
 
 /* ---------- umumiy ---------- */
