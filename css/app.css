@@ -567,15 +567,17 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* Qo'llar klaviatura ustida: chiziqli, shaffof; navbatdagi barmoq rangli */
 .kwrap{position:relative;padding-bottom:96px} .nohands .kwrap{padding-bottom:0} .nokb.nohands .kwrap{display:none}
 .hnd{position:absolute;inset:0;max-width:none;margin:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 70px),transparent);mask-image:linear-gradient(#000 calc(100% - 70px),transparent)} .hands{width:100%;height:100%;display:block}
-.hands .body{fill:var(--fg);opacity:.15} .hands .line{fill:var(--fg);opacity:.62}
-.hands .fg{fill:none;stroke:none;stroke-linejoin:round}
-.hands .fw.dn .fg{fill:var(--fg);fill-opacity:.14}
-.hands .dt{fill:none;stroke:var(--fg);stroke-opacity:.32;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round} .hands .gl{stroke:none} .hands .kn{opacity:.5}
-.hands .fw.on .dt{stroke:var(--acc2);stroke-opacity:.75} .hands .fw.hold .dt{stroke:#0a0c14;stroke-opacity:.55} .hands .fw.anc .dt{stroke:var(--ok);stroke-opacity:.75}
-.hands .fw.on .fg{fill:url(#hg-on);fill-opacity:1;stroke:url(#hl-on);stroke-width:2.4}
-.hands .fw.hold .fg{fill:url(#hg-hold);fill-opacity:1;stroke:url(#hl-hold);stroke-width:2.4;filter:drop-shadow(0 0 2px rgba(0,0,0,.75))}
-.hands .fw.anc .fg{fill:url(#hg-anc);fill-opacity:1;stroke:url(#hl-anc);stroke-width:2.2}
-.hands .fw.on.dn .fg{stroke-width:3.2}
+.hands{--hf:var(--fg);--ho:.17;--hl:color-mix(in srgb,var(--fg) 58%,transparent)}
+:root[data-theme=light] .hands{--hf:#fff;--ho:.56;--hl:#8990a3}
+.hands .body{fill:var(--hf);opacity:var(--ho)}
+.hands .ln{fill:none;stroke:var(--hl);stroke-width:var(--hw,2px);stroke-linecap:round;stroke-linejoin:round}
+.hands .nl{stroke-width:1.2px;opacity:.55}
+.hands .fg{fill:none;stroke:none}
+.hands .fw.dn .fg{fill:var(--fg);fill-opacity:.16}
+.hands .fw.on .ln{stroke:var(--acc2);stroke-width:calc(var(--hw,2px)*1.6)} .hands .fw.on .fg{fill:url(#hg-on);fill-opacity:1}
+.hands .fw.hold .ln{stroke:var(--warn);stroke-width:calc(var(--hw,2px)*1.6)} .hands .fw.hold .fg{fill:url(#hg-hold);fill-opacity:1}
+.hands .fw.anc .ln{stroke:var(--ok);stroke-width:calc(var(--hw,2px)*1.3)} .hands .fw.anc .fg{fill:url(#hg-anc);fill-opacity:1}
+.hands .fw.on.dn .ln{stroke-width:calc(var(--hw,2px)*2.1)}
 .hnd.hm-left .hd[data-h=r],.hnd.hm-right .hd[data-h=l]{opacity:.14}
 @media(max-width:700px){.kwrap{display:contents}}
 /* Klaviatura uslublarida ham navbatdagi va ushlab turiladigan tugma rangi ko'rinsin */
@@ -595,7 +597,3 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 :root[data-look]:not([data-look=klassik]) .panel{padding:22px 26px 26px;border-radius:26px;background:color-mix(in srgb,var(--bg) 84%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media(max-width:700px){:root[data-look]:not([data-look=klassik]) .panel{padding:14px 14px 18px;border-radius:20px}}
 
-/* ---------- 3D qo'llar ---------- */
-.hnd .h3{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.66}
-.hnd.h3d .hands{display:none}
-:root[data-theme=light] .hnd .h3{opacity:.72}
