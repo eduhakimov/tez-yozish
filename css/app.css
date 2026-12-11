@@ -582,3 +582,5 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 :root[data-kstyle] .key.next,:root[data-kstyle] .key.intro{background:var(--c,var(--acc));color:#0a0c14;border-color:transparent}
 :root[data-kstyle] .key.hold{background:var(--warn);color:#0a0c14;border-color:transparent}
 .hands .fw.hold .fg{filter:drop-shadow(0 0 2px rgba(0,0,0,.75))} .hands .fw.hold .nail{stroke:#0a0c14;stroke-opacity:.6}
+.hands .cr{fill:none;stroke:var(--fg);stroke-opacity:.22;stroke-width:1.1;stroke-linecap:round}
+.hands .fw.on .cr,.hands .fw.anc .cr{stroke:currentColor;stroke-opacity:.6} .hands .fw.hold .cr{stroke:#0a0c14;stroke-opacity:.5}

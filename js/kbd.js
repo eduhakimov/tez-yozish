@@ -48,16 +48,43 @@ const HOME = { lp: 'KeyA', lr: 'KeyS', lm: 'KeyD', li: 'KeyF', ri: 'KeyJ', rm: '
 const FSHAPE = { p: [.76, 1.78], r: [.85, 2.2], m: [.89, 2.36], i: [.87, 2.14] };   // eni va uzunligi (tugma qadami birligida)
 const HSET = { l: ['lp', 'lr', 'lm', 'li'], r: ['rp', 'rr', 'rm', 'ri'] };          // tashqi barmoqdan ichkiga
 const r1 = n => Math.round(n * 10) / 10;
-/* asosi (a, b) nuqtalarda, uchi c da bo'lgan yumaloq uchli barmoq shakli */
-function capsule(a, b, c, w) {
-  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-  let dx = c[0] - mx, dy = c[1] - my; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-  let nx = -dy, ny = dx; if (nx * (a[0] - b[0]) + ny * (a[1] - b[1]) < 0) { nx = -nx; ny = -ny; }
-  const h = w / 2, ax = c[0] - dx * h, ay = c[1] - dy * h, sw = nx * dy - ny * dx > 0 ? 1 : 0;
-  return {
-    d: `M${r1(a[0])} ${r1(a[1])}Q${r1((a[0] + ax + nx * h) / 2 + nx * w * .07)} ${r1((a[1] + ay + ny * h) / 2 + ny * w * .07)} ${r1(ax + nx * h)} ${r1(ay + ny * h)}A${r1(h)} ${r1(h)} 0 0 ${sw} ${r1(ax - nx * h)} ${r1(ay - ny * h)}Q${r1((b[0] + ax - nx * h) / 2 - nx * w * .07)} ${r1((b[1] + ay - ny * h) / 2 - ny * w * .07)} ${r1(b[0])} ${r1(b[1])}`,
-    nx: ax + dx * w * .14, ny: ay + dy * w * .14, ang: Math.atan2(dy, dx) * 180 / Math.PI + 90
+/* nuqtalar orqali silliq egri chiziq (Catmull-Rom) */
+function spline(P) {
+  let d = `M${r1(P[0][0])} ${r1(P[0][1])}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)} ${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)} ${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])} ${r1(p2[1])}`;
+  }
+  return d;
+}
+/* Barmoq: asosi (a, b), uchi c. O'q chizig'i biroz egilgan, bo'g'imlarda sal qalinlashadi, uchi yumaloq.
+   Qaytaradi: tashqi shakl, bo'g'im chiziqlari va tirnoq. */
+function digit(a, b, c, w, bend, joints) {
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1;
+  const q = [(m[0] + c[0]) / 2 + bend * len, (m[1] + c[1]) / 2], hb = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2;
+  const at = t => {
+    const u = 1 - t, x = u * u * m[0] + 2 * t * u * q[0] + t * t * c[0], y = u * u * m[1] + 2 * t * u * q[1] + t * t * c[1];
+    let dx = 2 * u * (q[0] - m[0]) + 2 * t * (c[0] - q[0]), dy = 2 * u * (q[1] - m[1]) + 2 * t * (c[1] - q[1]); const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    let nx = -dy, ny = dx; if (nx * (a[0] - b[0]) + ny * (a[1] - b[1]) < 0) { nx = -nx; ny = -ny; }
+    let hw = w / 2 * (1 - .2 * t); joints.forEach(j => { hw *= 1 + .05 * Math.exp(-(((t - j) / .075) ** 2)); });
+    return { x, y, dx, dy, nx, ny, hw };
   };
+  const t0 = Math.max(.5, 1 - w * .42 / len), A = [a], B = [b];
+  for (let k = 1; k <= 8; k++) {
+    const t = t0 * k / 8, s = at(t), e = Math.min(1, t / .22), g = e * e * (3 - 2 * e), hw = hb + (s.hw - hb) * g;
+    A.push([s.x + s.nx * hw, s.y + s.ny * hw]); B.push([s.x - s.nx * hw, s.y - s.ny * hw]);
+  }
+  const e0 = at(t0);
+  for (let k = 1; k <= 5; k++) {
+    const f = k * Math.PI / 12, t = t0 + (1 - t0) * Math.sin(f), s = at(t), hw = e0.hw * Math.cos(f);
+    A.push([s.x + s.nx * hw, s.y + s.ny * hw]); B.push([s.x - s.nx * hw, s.y - s.ny * hw]);
+  }
+  const tip = at(1), all = A.concat([[tip.x, tip.y]], B.reverse());
+  let cr = '';
+  joints.forEach(j => { const s = at(j), k = s.hw * .6; cr += `M${r1(s.x + s.nx * k)} ${r1(s.y + s.ny * k)}Q${r1(s.x + s.dx * w * .07)} ${r1(s.y + s.dy * w * .07)} ${r1(s.x - s.nx * k)} ${r1(s.y - s.ny * k)}`; });
+  const n = e0.hw * .62, P = (f, g) => `${r1(e0.x + e0.dx * w * f + e0.nx * n * g)} ${r1(e0.y + e0.dy * w * f + e0.ny * n * g)}`;
+  const nail = `M${P(-.3, 1)}L${P(.06, 1)}C${P(.33, 1)} ${P(.33, -1)} ${P(.06, -1)}L${P(-.3, -1)}Q${P(-.36, 0)} ${P(-.3, 1)}`;
+  return { d: spline(all), cr, nail };
 }
 export function renderHands(el, kbdEl) {
   el.innerHTML = '<svg class="hands" aria-hidden="true"></svg>';
@@ -79,34 +106,35 @@ export function renderHands(el, kbdEl) {
       const s = h === 'l' ? 1 : -1, fs = {};
       HSET[h].forEach(f => {
         const [w, len] = FSHAPE[f[1]], t = keys[HOME[f]], kx = t[0] - s * .3 * p, ky = yh + len * p;
-        fs[f] = { w: w * p, home: [t[0], t[1]], out: [kx - s * w * p / 2, ky], inn: [kx + s * w * p / 2, ky], tip: [t[0], t[1]], to: [t[0], t[1]] };
+        fs[f] = { bend: s * ({ p: .07, r: .035, m: 0, i: -.03 })[f[1]], joints: [.4, .7], w: w * p, home: [t[0], t[1]], out: [kx - s * w * p / 2, ky], inn: [kx + s * w * p / 2, ky], tip: [t[0], t[1]], to: [t[0], t[1]] };
       });
       const o = fs[HSET[h][0]].out, i = fs[HSET[h][3]].inn;
-      const P1 = [i[0] + s * .14 * p, i[1] + .5 * p], P2 = [i[0] + s * .02 * p, i[1] + 1.75 * p];
+      const P1 = [i[0] + s * .05 * p, i[1] + .16 * p], P2 = [i[0] + s * .02 * p, i[1] + 1.75 * p];
       const Wi = [i[0] - s * .95 * p, yh + 6.4 * p], Wo = [o[0] + s * .45 * p, yh + 6.4 * p];
       const cO = [o[0] - s * .32 * p, o[1] + 1.7 * p], cI = [P2[0] - s * .1 * p, P2[1] + 1.1 * p];
       const q = a => r1(a[0]) + ' ' + r1(a[1]);
-      let top = 'M' + q(o), webs = '';
+      let top = 'M' + q(o), webs = '', kn = '';
       HSET[h].forEach((f, n) => {
         top += 'L' + q(fs[f].inn);
+        { const F = fs[f], kx = (F.out[0] + F.inn[0]) / 2, ky = F.out[1]; kn += `M${r1(kx - F.w * .27)} ${r1(ky + .24 * p)}Q${r1(kx)} ${r1(ky + .08 * p)} ${r1(kx + F.w * .27)} ${r1(ky + .24 * p)}`; }
         const nx = HSET[h][n + 1]; if (!nx) return;
         top += 'L' + q(fs[nx].out);
         webs += `M${q(fs[f].inn)}Q${r1((fs[f].inn[0] + fs[nx].out[0]) / 2)} ${r1(Math.max(fs[f].inn[1], fs[nx].out[1]) + .13 * p)} ${q(fs[nx].out)}`;
       });
       const fill = `${top}L${q(P1)}L${q(P2)}Q${q(cI)} ${q(Wi)}L${q(Wo)}Q${q(cO)} ${q(o)}Z`;
-      const line = `M${q(o)}Q${q(cO)} ${q(Wo)}M${q(P2)}Q${q(cI)} ${q(Wi)}M${q(i)}L${q(P1)}${webs}`;
-      const th = { w: .92 * p, home: [fs[HSET[h][3]].home[0] + s * 1.05 * p, ys], out: P1, inn: P2 };
+      const line = `M${q(o)}Q${q(cO)} ${q(Wo)}M${q(P2)}Q${q(cI)} ${q(Wi)}${webs}`;
+      const th = { bend: s * .09, joints: [.5], w: .92 * p, home: [fs[HSET[h][3]].home[0] + s * 1.05 * p, ys], out: P1, inn: P2 };
       th.tip = th.home.slice(); th.to = th.home.slice();
       G.hands[h] = { s, fs, th, off: [0, 0], offTo: [0, 0] };
-      const fw = (f, side) => `<g class="fw" data-f="${f}"${side ? ` data-side="${side}"` : ''}><path class="fg"/><ellipse class="nail"/></g>`;
-      html += `<g class="hd" data-h="${h}"><g class="pm"><path class="palm" d="${fill}"/><path class="ol" d="${line}"/></g>${fw('th', h)}${HSET[h].map(f => fw(f)).join('')}</g>`;
+      const fw = (f, side) => `<g class="fw" data-f="${f}"${side ? ` data-side="${side}"` : ''}><path class="fg"/><path class="cr"/><path class="nail"/></g>`;
+      html += `<g class="hd" data-h="${h}"><g class="pm"><path class="palm" d="${fill}"/><path class="ol" d="${line}"/><path class="cr" d="${kn}"/></g>${fw('th', h)}${HSET[h].map(f => fw(f)).join('')}</g>`;
     }
     svg.innerHTML = html;
     all = [...svg.querySelectorAll('.fw')];
     for (const h of ['l', 'r']) {
       const H = G.hands[h], g = svg.querySelector(`.hd[data-h=${h}]`);
       H.pm = g.querySelector('.pm');
-      const bind = (o, n) => { o.path = n.querySelector('.fg'); o.nail = n.querySelector('.nail'); };
+      const bind = (o, n) => { o.path = n.querySelector('.fg'); o.cr = n.querySelector('.cr'); o.nail = n.querySelector('.nail'); };
       bind(H.th, g.querySelector('.fw[data-f=th]'));
       HSET[h].forEach(f => bind(H.fs[f], g.querySelector(`.fw[data-f=${f}]`)));
     }
@@ -144,14 +172,12 @@ export function renderHands(el, kbdEl) {
       H.pm.setAttribute('transform', `translate(${r1(ox)} ${r1(oy)})`);
       const one = (F, ext, taper) => {
         const a = [F.out[0] + ox, F.out[1] + oy], b = [F.inn[0] + ox, F.inn[1] + oy];
-        const dx = F.tip[0] - (a[0] + b[0]) / 2, dy = F.tip[1] - (a[1] + b[1]) / 2, dl = Math.hypot(dx, dy) || 1, w = F.w * taper;
-        const c = capsule(a, b, [F.tip[0] + dx / dl * ext, F.tip[1] + dy / dl * ext], w);
-        F.path.setAttribute('d', c.d);
-        F.nail.setAttribute('cx', r1(c.nx)); F.nail.setAttribute('cy', r1(c.ny)); F.nail.setAttribute('rx', r1(w * .22)); F.nail.setAttribute('ry', r1(w * .25));
-        F.nail.setAttribute('transform', `rotate(${r1(c.ang)} ${r1(c.nx)} ${r1(c.ny)})`);
+        const dx = F.tip[0] - (a[0] + b[0]) / 2, dy = F.tip[1] - (a[1] + b[1]) / 2, dl = Math.hypot(dx, dy) || 1;
+        const g = digit(a, b, [F.tip[0] + dx / dl * ext, F.tip[1] + dy / dl * ext], F.w * taper, F.bend, F.joints);
+        F.path.setAttribute('d', g.d); F.cr.setAttribute('d', g.cr); F.nail.setAttribute('d', g.nail);
       };
-      HSET[h].forEach(f => one(H.fs[f], G.p * .3, .8));
-      one(H.th, G.p * .3, .95);
+      HSET[h].forEach(f => one(H.fs[f], G.p * .3, .9));
+      one(H.th, G.p * .3, .98);
     }
   }
   const mark = () => all.forEach(n => { const f = n.dataset.f; n.classList.toggle('hold', !!st.hold && f === st.hold); n.classList.toggle('on', st.fingers.includes(f) && f !== st.hold); n.classList.toggle('anc', !!st.anc && f === st.anc); n.classList.toggle('dn', !!st.dn[f]); });
