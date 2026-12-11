@@ -33,6 +33,13 @@ export class TypingRun {
       <input class="cap" id="cap" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="typing">
       <div class="focushint" id="fh">${t('focus_hint')}</div><div class="caps-warn" id="cw" hidden>${t('caps')}</div>`;
     this.txt = box.querySelector('#txt'); this.cap = box.querySelector('#cap'); this.fh = box.querySelector('#fh'); this.cw = box.querySelector('#cw');
+    if (this.view === 'cards') {
+      /* butun matn bir vaqtda ko'rinadi (TypingClub kabi): kartalar so'z-so'z qatorlarga joylashadi, faqat holati o'zgaradi */
+      this.txt.classList.toggle('dense', this.text.length > 40);
+      let h = '';
+      this.text.split(/(?<= )/).forEach(w => { h += '<span class="cw">' + [...w].map(c => `<div class="card">${c === ' ' ? '␣' : this.esc(c)}<b>✓</b></div>`).join('') + '</span>'; });
+      this.txt.innerHTML = h; this.cards = [...this.txt.querySelectorAll('.card')];
+    }
     if (this.view === 'text') {
       let h = '';
       this.text.split(/(?<= )/).forEach((w, wi, arr) => { h += '<span class="w">' + [...w].map(c => `<i>${c === ' ' ? '&nbsp;' : this.esc(c)}</i>`).join('') + '</span>'; });
@@ -82,13 +89,7 @@ export class TypingRun {
   refresh(first) {
     const s = this.sess;
     if (this.view === 'cards') {
-      const a = Math.max(0, s.pos - 3), b = Math.min(this.text.length, s.pos + 8);
-      let h = '';
-      for (let i = a; i < b; i++) {
-        const c = this.text[i], cls = i < s.pos ? 'done' : i === s.pos ? 'cur' : '';
-        h += `<div class="card ${cls}">${c === ' ' ? '␣' : this.esc(c)}${i < s.pos ? '<b>✓</b>' : ''}</div>`;
-      }
-      this.txt.innerHTML = h;
+      this.cards.forEach((n, i) => { const c = 'card' + (i < s.pos ? ' done' : i === s.pos ? ' cur' : ''); if (n.className !== c) n.className = c; });
     } else {
       this.chars.forEach((n, i) => { const c = i < s.pos ? (!s.block && s.typedArr[i] !== this.text[i] ? 'wrong' : 'done') : i === s.pos ? 'cur' : ''; if (n.className !== c) n.className = c; });
       const cur = this.chars[Math.min(s.pos, this.chars.length - 1)];
@@ -130,7 +131,7 @@ export class TypingRun {
     if (res.ok) { beep('ok', this.sound); this.kbd && this.kbd.press(code); if (this.visual) this.flash('ok'); }
     else {
       beep('err', this.sound); this.kbd && this.kbd.err(code); if (this.visual) this.flash('bad');
-      const el = this.view === 'text' ? this.chars[s.pos] : this.txt.querySelector('.card.cur');
+      const el = this.view === 'text' ? this.chars[s.pos] : this.cards[s.pos];
       if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     }
     this.refresh();

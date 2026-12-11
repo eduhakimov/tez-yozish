@@ -643,3 +643,15 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 
 .credit{max-width:1100px;margin:-34px auto 0;padding:0 18px 26px;font-size:11.5px;color:var(--mut);opacity:.7;text-align:center} .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:700px){.credit{margin-top:0;padding-bottom:84px}} body:has(#lw) .credit{display:none}
+
+/* kartali mashq: butun matn ko'rinadi, so'zlar qatorga o'ralib markazlanadi */
+.txt.cards{--cw:56px;--ch:68px;--cf:30px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px 8px;height:auto;min-height:150px;padding:28px 12px 16px}
+.txt.cards.dense{--cw:46px;--ch:58px;--cf:25px;gap:10px 6px}
+.txt.cards .cw{display:flex;gap:inherit;flex-wrap:nowrap}
+.txt.cards .card{width:var(--cw);height:var(--ch);font-size:var(--cf);border-radius:14px}
+.txt.cards .card b{top:-16px;opacity:0;transition:opacity .15s} .txt.cards .card.done b{opacity:1}
+@media(max-width:700px){
+  .txt.cards{--cw:34px;--ch:44px;--cf:19px;gap:8px 5px;padding:20px 8px 10px;min-height:110px}
+  .txt.cards.dense{--cw:28px;--ch:38px;--cf:16px;gap:8px 4px}
+  .txt.cards .card{border-radius:10px} .txt.cards .card b{top:-14px;font-size:10px}
+}
