@@ -136,7 +136,36 @@ const BUILD = {
     for (const [x, y, k] of [[240, 800, 1.6], [520, 820, 1], [1090, 815, 1.1], [1370, 800, 1.7]]) { pn += pine(x, y, k);
       for (let j = 0; j < 9; j++) { const t = j / 8, w = (20 + t * 70) * k; li += `<circle class="tw" style="animation-delay:${(r() * 3).toFixed(1)}s;fill:var(${j % 2 ? '--acc' : '--acc2'})" cx="${(x + (r() * 2 - 1) * w * .8) | 0}" cy="${(y - 190 * k + t * 170 * k) | 0}" r="${(4 * k).toFixed(1)}"/>`; }
       li += `<path d="M0 -12 L3.500 -3.500 L12 -3.500 L5 2 L7.500 11 L0 5.500 L-7.500 11 L-5 2 L-12 -3.500 L-3.500 -3.500Z" style="fill:var(--acc2)" transform="translate(${x} ${(y - 205 * k) | 0}) scale(${(1.4 * k).toFixed(2)})"/>`; }
-    return SKY + stars(r, 50, 420) + `${curve(r, 700, 46, mix(36, 'var(--fg)'), .55)}<g style="fill:${mix(30, 'var(--ok)')}">${pn}</g>${li}${curve(r, 830, 26, mix(58, 'var(--fg)'), .9)}<g style="fill:var(--fg)" opacity=".8">${sn}</g>`; }
+    return SKY + stars(r, 50, 420) + `${curve(r, 700, 46, mix(36, 'var(--fg)'), .55)}<g style="fill:${mix(30, 'var(--ok)')}">${pn}</g>${li}${curve(r, 830, 26, mix(58, 'var(--fg)'), .9)}<g style="fill:var(--fg)" opacity=".8">${sn}</g>`; },
+  /* ---- zamonaviy fonlar: .dk = tungi, .lt = kunduzgi (alohida chizilgan) ---- */
+  mist: () => `<defs>
+    <radialGradient id="mi1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient>
+    <radialGradient id="mi2"><stop offset="0" style="stop-color:var(--acc2);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--acc2);stop-opacity:0"/></radialGradient>
+    <radialGradient id="mi3"><stop offset="0" stop-color="#a78bfa" stop-opacity=".34"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1600" height="900" style="fill:var(--bg)"/>
+    <g class="dk"><ellipse cx="300" cy="140" rx="720" ry="380" fill="url(#mi1)"/><ellipse cx="1380" cy="110" rx="620" ry="330" fill="url(#mi2)"/><ellipse cx="900" cy="920" rx="780" ry="320" fill="url(#mi3)" opacity=".7"/></g>
+    <g class="lt"><ellipse cx="240" cy="90" rx="780" ry="400" fill="url(#mi1)" opacity=".45"/><ellipse cx="1420" cy="160" rx="640" ry="360" fill="url(#mi2)" opacity=".5"/><ellipse cx="800" cy="950" rx="880" ry="300" fill="#ffb98a" opacity=".18"/></g>`,
+  mesh: () => `<defs>
+    <pattern id="mg" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" fill="none" style="stroke:var(--fg)" stroke-width="1"/></pattern>
+    <pattern id="md" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.700" style="fill:var(--fg)"/></pattern>
+    <radialGradient id="mk" cx=".5" cy=".12" r=".8"><stop offset=".12" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <mask id="mm"><rect width="1600" height="900" fill="url(#mk)"/></mask>
+    <radialGradient id="mh"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient></defs>
+    <rect width="1600" height="900" style="fill:var(--bg)"/><ellipse cx="800" cy="0" rx="920" ry="440" fill="url(#mh)"/>
+    <g mask="url(#mm)"><rect class="dk" width="1600" height="900" fill="url(#mg)" opacity=".26"/><rect class="lt" width="1600" height="900" fill="url(#md)" opacity=".5"/></g>`,
+  deep: () => `<defs>
+    <linearGradient id="dp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--acc) 26%,var(--bg))"/><stop offset=".55" style="stop-color:var(--bg)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--acc2) 12%,var(--bg))"/></linearGradient>
+    <radialGradient id="dg" cx=".85" cy="0" r=".6"><stop offset="0" style="stop-color:var(--acc2);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc2);stop-opacity:0"/></radialGradient>
+    <filter id="dn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="1" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+    <rect width="1600" height="900" fill="url(#dp)"/><rect width="1600" height="900" fill="url(#dg)"/>
+    <rect class="dk" width="1600" height="900" filter="url(#dn)" opacity=".2" style="mix-blend-mode:overlay"/><rect class="lt" width="1600" height="900" filter="url(#dn)" opacity=".1" style="mix-blend-mode:multiply"/>`,
+  contour: () => { let d = '';
+    for (let i = 0; i < 17; i++) { const y = 300 + i * 38; let q = `M0 ${y}`;
+      for (let x = 0; x <= 1600; x += 40) q += ` L${x} ${(y + Math.sin(x / 210 + i * .32) * (34 + i * 3.500) + Math.cos(x / 330 - i * .2) * 22) | 0}`;
+      d += `<path d="${q}"/>`; }
+    return `<defs><radialGradient id="cg" cx=".8" cy="0" r=".65"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient></defs>
+    <rect width="1600" height="900" style="fill:var(--bg)"/><rect width="1600" height="900" fill="url(#cg)"/>
+    <g class="dk" fill="none" style="stroke:var(--acc)" stroke-width="1.500" opacity=".5">${d}</g><g class="lt" fill="none" style="stroke:var(--fg)" stroke-width="1.400" opacity=".22">${d}</g>`; }
 };
 
 /* Sahna SVG matni; thumb=true bo'lsa kichik ko'rinish uchun */
@@ -157,7 +186,7 @@ export function applyScene(id) {
 
 /* ---------------- Ko'rinishlar: tayyor to'plam (ranglar tungi va kunduzgi + vektor fon) ----------------
    d = tungi, l = kunduzgi: [fon, karta foni, matn, xira matn, urg'u 1, urg'u 2, gradient ustidagi matn] */
-export const LOOK_CATS = [['asosiy', 'Asosiy'], ['fasl', 'Fasllar'], ['bayram', 'Bayramlar']];
+export const LOOK_CATS = [['asosiy', 'Asosiy'], ['fon', 'Zamonaviy fonlar'], ['fasl', 'Fasllar'], ['bayram', 'Bayramlar']];
 export const LOOKS = [
   { id: 'klassik', cat: 'asosiy', n: 'Klassik', sub: "Rang va fonni o'zingiz tanlaysiz", own: true,
     d: ['#0a0c14', '#10131f', '#eef0fa', '#9aa1bd', '#8b7cff', '#22d3ee', '#ffffff'], l: ['#f4f5fb', '#ffffff', '#161a33', '#5d6486', '#6d5bf0', '#0891b2', '#ffffff'] },
@@ -167,6 +196,14 @@ export const LOOKS = [
     d: ['#0d0716', '#170e26', '#fbf6ff', '#a99bc4', '#c56bff', '#ff6ec4', '#ffffff'], l: ['#fbf3fb', '#ffffff', '#2a1433', '#7a6488', '#9a35d8', '#d92f86', '#ffffff'] },
   { id: 'sokin', cat: 'asosiy', n: 'Sokin', sub: 'Iliq marjon va oltin', scene: 'dunes',
     d: ['#10141b', '#171c26', '#f1ede6', '#8b93a3', '#ff8a5c', '#ffd166', '#2a1206'], l: ['#f7f2ea', '#fffdf9', '#23201c', '#6f675c', '#d2501c', '#b27a08', '#ffffff'] },
+  { id: 'tuman', cat: 'fon', n: 'Tuman', sub: "Yumshoq ko'k-binafsha aurora", scene: 'mist',
+    d: ['#0a0c14', '#11141f', '#e9ecf6', '#8d95ad', '#7c8cff', '#4cb5e8', '#ffffff'], l: ['#f3f4fa', '#ffffff', '#151a2e', '#5a6180', '#4352d8', '#2b84c6', '#ffffff'] },
+  { id: 'tor', cat: 'fon', n: "To'r", sub: "Nozik to'r va yorug'lik", scene: 'mesh',
+    d: ['#0b0e13', '#12161d', '#e8edf2', '#8794a3', '#5eb0ef', '#7dd3c0', '#04141f'], l: ['#f2f5f8', '#ffffff', '#121b26', '#566577', '#1f6fb8', '#0f8a78', '#ffffff'] },
+  { id: 'chuqur', cat: 'fon', n: 'Chuqur', sub: 'Chuqur gradient va nozik don', scene: 'deep',
+    d: ['#0b0d1a', '#121528', '#eceefa', '#9096b8', '#8b8cff', '#6ea8ff', '#ffffff'], l: ['#f4f4fb', '#ffffff', '#1a1a33', '#5f5f86', '#5b4ee0', '#3b82d6', '#ffffff'] },
+  { id: 'kontur', cat: 'fon', n: 'Kontur', sub: "Topografik to'lqin chiziqlari", scene: 'contour',
+    d: ['#0a0f10', '#111819', '#e8f0ef', '#869995', '#3fc1a5', '#6aa6f0', '#04140f'], l: ['#f1f6f5', '#ffffff', '#10201e', '#516662', '#12846c', '#2f6fc0', '#ffffff'] },
   { id: 'fasl', cat: 'fasl', n: 'Hozirgi fasl', sub: "Yil fasliga qarab o'zi almashadi", auto: true },
   { id: 'bahor', cat: 'fasl', n: 'Bahor', sub: 'Gullagan daraxtlar', scene: 'spring',
     d: ['#0b1410', '#111d17', '#eef7f0', '#8ea598', '#5fe39a', '#ff9ec7', '#062012'], l: ['#f0f8f1', '#ffffff', '#13261a', '#577060', '#1c9453', '#d0407a', '#ffffff'] },

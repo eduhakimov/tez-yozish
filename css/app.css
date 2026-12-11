@@ -636,3 +636,5 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 :root[data-theme=light][data-kstyle=minimal] .kb{background:#f4f5f8;border-color:#e4e6ec;box-shadow:0 14px 36px rgba(20,24,40,.08)}
 .ks[data-kstyle=neon] i{background:rgba(90,215,255,.08);border-color:#5ad7ff;box-shadow:0 0 6px rgba(90,215,255,.55)}
 .ks[data-kstyle=minimal] i{border-radius:4px;background:linear-gradient(#2c2d33,#1f2025);border-color:rgba(255,255,255,.12)}
+/* zamonaviy fonlar: tungi/kunduzgi qatlamlar */
+:root[data-theme=light] svg .dk{display:none} :root:not([data-theme=light]) svg .lt{display:none}
