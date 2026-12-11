@@ -56,8 +56,8 @@ function loadState(name) {
   return cache.get(name);
 }
 export function renderHands(el, kbdEl) {
-  el.innerHTML = '<svg class="hands" aria-hidden="true"><g class="hroot"></g></svg>';
-  const svg = el.firstChild, root = svg.firstChild;
+  el.innerHTML = '<svg class="hands" aria-hidden="true"><g class="hroot"></g><circle class="htip" r="5.5" cx="0" cy="0"></circle></svg>';
+  const svg = el.firstChild, root = svg.firstChild, dot = svg.querySelector('.htip');
   const st = { fingers: [], hold: '', codes: [], dn: {} };
   let G = null, sig = '', cur = '', layer = null, token = 0, lastTip = null;
   const still = () => document.documentElement.dataset.motion === 'off';
@@ -88,16 +88,37 @@ export function renderHands(el, kbdEl) {
     const hand = /^(Digit[1-5]|Key[QWERTASDFGZXCVB]|Tab|CapsLock|Backquote|ShiftLeft)$/.test(code) ? 'l' : 'r';
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'hs' + (name.startsWith('S-') ? ' sh' : ''));
     g.innerHTML = '<g class="fit">' + hit.map(n => `<g data-h="${n.h || hand}">${n.html}</g>`).join('') + '</g>';
-    root.querySelectorAll('.hs.out').forEach(x => x.remove());          // tez yozishda eski so'nayotgan qatlamlar to'planib qolmasin
-    const old = layer; layer = g; cur = name; root.appendChild(g);
-    const tip = fit(g, want.key || code), prev = lastTip; lastTip = tip || prev;
-    syncDn();
+    const old = layer; layer = g; cur = name;
+    const under = [...root.querySelectorAll('.hs')];
+    under.forEach(x => x.getAnimations && x.getAnimations({ subtree: true }).forEach(a => a.finish()));   // oldingi o'tish tugallanmagan bo'lsa, uni tugatib qo'yamiz
+    const sig = (L, h) => { const e = L.querySelector(`[data-h="${h}"]`), f = L.querySelector('.fit'); return e ? (f.getAttribute('transform') || '') + e.innerHTML : ''; };
+    const olds = old ? { l: sig(old, 'l'), r: sig(old, 'r') } : null;
+    root.appendChild(g);
+    const tip = fit(g, want.key || code); if (tip) lastTip = tip;
+    syncDn(); moveDot(tip, want.name === 'HomeRow');
     if (!old) return;
-    if (snap || still() || !g.animate) { old.remove(); return; }
-    /* yumshoq harakat: eski qo'l darhol almashadi (ikkilanish/xiralashish yo'q), yangisi eski barmoq uchi tomondan tugmaga siljib, tez sekinlashib to'xtaydi */
-    old.remove();
-    const k = .4, ox = tip && prev ? (prev.x - tip.x) * k / G.sc : 0, oy = tip && prev ? (prev.y - tip.y) * k / G.sc : 0;
-    g.animate([{ transform: `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` }, { transform: 'translate(0,0)' }], { duration: 200, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    const rm = () => under.forEach(x => { if (x !== g) x.remove(); });
+    if (snap || still() || !g.animate) { rm(); return; }
+    /* Har bir qo'l alohida: o'zgarmagan qo'lga tegilmaydi (u joyida qoladi), o'zgargan qo'l esa qisqa va yumshoq almashadi (eski so'nadi, yangi paydo bo'ladi) */
+    const run = [];
+    ['l', 'r'].forEach(h => {
+      const ne = g.querySelector(`[data-h="${h}"]`), oe = old.querySelector(`[data-h="${h}"]`);
+      if (!ne || !oe) return;
+      if (olds[h] === sig(g, h)) { oe.style.visibility = 'hidden'; return; }
+      run.push(ne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: 'ease-out' }));
+      oe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+    });
+    if (!run.length) { rm(); return; }
+    const done = () => { if (g.isConnected) rm(); };
+    run[0].onfinish = done; run[0].oncancel = done;
+    while (root.querySelectorAll('.hs').length > 4) root.querySelector('.hs').remove();
+  }
+  /* Barmoq uchidagi yumshoq nuqta: qo'l qatlami almashgan bilan nuqta tugmadan tugmaga sirpanib o'tadi (harakat hissi shu nuqtadan keladi) */
+  function moveDot(tip, home) {
+    if (!dot) return;
+    dot.style.transition = still() ? 'none' : '';
+    if (!tip || home) { dot.style.opacity = '0'; return; }
+    dot.style.transform = `translate(${tip.x.toFixed(1)}px,${tip.y.toFixed(1)}px)`; dot.style.opacity = '1';
   }
   /* Model klaviaturasi bizniki bilan to'liq mos emas: faol barmoq uchi tugma ustiga tushmasa, butun qo'lni (kaftni ham) shu qadar suramiz */
   function fit(g, code) {

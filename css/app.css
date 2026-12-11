@@ -572,6 +572,7 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .hands .st1{display:inline;opacity:var(--ho);fill:var(--hf)} .hands .st2{display:inline;fill:none;stroke:var(--hl);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hands .st3{display:inline;opacity:.5} .hands .st4{fill:var(--hn)}
 .hands .st5{display:inline;fill:none;stroke:var(--acc2);stroke-width:3.4;stroke-linecap:round;stroke-miterlimit:10}
+.hands .htip{fill:var(--acc2);stroke:color-mix(in srgb,var(--acc2) 35%,transparent);stroke-width:7;opacity:0;transform:translate(0,0);transition:transform .2s cubic-bezier(.2,.75,.25,1),opacity .15s linear;pointer-events:none;paint-order:stroke}
 .hands .hs.sh g[id^=shift] .st5{stroke:var(--warn)} .hands .hs.dn .st5{stroke-width:5.2}
 .hnd.hm-left g[data-h=r],.hnd.hm-right g[data-h=l]{opacity:.14}
 @media(max-width:700px){.kwrap{display:contents}}
