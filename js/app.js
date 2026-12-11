@@ -32,7 +32,7 @@ function applySettings() {
   document.documentElement.dataset.accent = ac.id; document.documentElement.dataset.motion = S().motion === false ? 'off' : 'on';
   const lk = resolveLook(S().look || 'klassik'); document.documentElement.dataset.look = lk.id; applyScene(lk.scene || sc.id);
   const tb = $('#thbtn'); if (tb) { tb.innerHTML = th === 'light' ? ICON_MOON : ICON_SUN; tb.title = th === 'light' ? 'Tungi rejim' : 'Kunduzgi rejim'; tb.setAttribute('aria-label', tb.title); tb.onclick = () => { Store.setting('theme', th === 'light' ? 'dark' : 'light'); applySettings(); if (location.hash.startsWith('#/sozlama')) settings(); }; }
-  document.documentElement.dataset.size = S().size; document.documentElement.dataset.kstyle = S().kstyle || 'standard';
+  document.documentElement.dataset.size = S().size; document.documentElement.dataset.kstyle = S().kstyle || 'minimal';
   const A = S().a11y || {}; document.documentElement.dataset.a11y = ['low', 'dys', 'blind', 'deaf'].filter(k => A[k]).join(' ') || 'none';
   $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/ielts', 'nav_ielts'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
