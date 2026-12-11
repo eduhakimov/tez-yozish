@@ -591,3 +591,6 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* dars nomlari qo'shni katakka chiqib ketmasin */
 .lgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))} .cl{width:100%;font-size:11.5px;letter-spacing:-.01em}
 @media(max-width:700px){.lgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))} .cl{font-size:10.5px}}
+/* kartasiz sahifalar (Sinov, Erkin matn, Natijalar...): tayyor ko'rinishda matn ostiga shisha qatlam */
+:root[data-look]:not([data-look=klassik]) .panel{padding:22px 26px 26px;border-radius:26px;background:color-mix(in srgb,var(--bg) 84%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+@media(max-width:700px){:root[data-look]:not([data-look=klassik]) .panel{padding:14px 14px 18px;border-radius:20px}}
