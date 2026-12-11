@@ -41,3 +41,12 @@ export const ART = {
   }
 };
 export const art = name => (ART[name] || ART.keys)();
+
+/* Daraja nishoni: qalqon, har 5 darajada o'z rangi; qulflangan darajalar xira */
+const TIERS = [['#94a3b8', '#64748b'], ['#34d399', '#059669'], ['#38bdf8', '#2563eb'], ['#a78bfa', '#7c3aed'], ['#fbbf24', '#ea580c']];
+export function medal(lv, state = 'lock') {
+  const [a, b] = TIERS[Math.min(TIERS.length - 1, Math.floor((lv - 1) / 5))], id = 'md' + (++n);
+  return `<svg class="medal ${state}" viewBox="0 0 48 56" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    <path d="M24 3l19 7v16c0 14-8 22-19 27C13 48 5 40 5 26V10z" fill="url(#${id})"/><path d="M24 8l14 5v13c0 10-6 17-14 21-8-4-14-11-14-21V13z" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6"/>
+    <text x="24" y="33" text-anchor="middle" font-size="${lv > 9 ? 17 : 20}" font-weight="800" fill="#fff">${lv}</text></svg>`;
+}

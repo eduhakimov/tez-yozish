@@ -12,7 +12,7 @@ import * as PG from './progress.js';
 import { mascot, ring, curve, timeline, countUp, confetti, flame } from './fx.js';
 import { startRain } from './rain.js';
 import * as Cloud from './cloud.js';
-import { art } from './art.js';
+import { art, medal } from './art.js';
 import { ACCENTS, SCENES, REWARDS, rewardsAt, nextReward, injectAccents, sceneSVG, applyScene, LOOKS, LOOK_CATS, resolveLook, injectLooks, lookVars } from './scenes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -586,7 +586,7 @@ function levels() {
     : `<span class="rw"><i class="rth">${sceneSVG(r.id)}</i>${nm(r)}</span>`;
   const rows = Array.from({ length: 20 }, (_, i) => i + 1).map(lv => {
     const rw = rewardsAt(lv), st = lv < g.level ? 'done' : lv === g.level ? 'cur' : 'lock';
-    return `<div class="lr ${st}"><b>${lv}</b><div><strong>${t(PG.rankKey(lv))}</strong><span>${PG.levelSpan(lv)[0]} XP</span></div><div class="rws">${rw.map(chip).join('') || '<em></em>'}</div><u>${st === 'done' ? '✓' : st === 'cur' ? t('lv_you') : ''}</u></div>`;
+    return `<div class="lr ${st}"><b>${medal(lv, st)}</b><div><strong>${t(PG.rankKey(lv))}</strong><span>${PG.levelSpan(lv)[0]} XP</span></div><div class="rws">${rw.map(chip).join('') || '<em></em>'}</div><u>${st === 'done' ? '✓' : st === 'cur' ? t('lv_you') : ''}</u></div>`;
   }).join('');
   app.innerHTML = `<section class="panel wide"><h1>${t('lv_page')}</h1>
     <div class="lvhero">${mascot('happy', 110, 'float')}<div><div class="lv big">${g.level}</div><h2>${t(PG.rankKey(g.level))}</h2>
