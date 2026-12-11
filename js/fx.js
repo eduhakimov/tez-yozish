@@ -42,7 +42,7 @@ export function curve(points, w = 520, h = 120) {
   const d = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
   const grid = [0.25, 0.5, 0.75].map(f => `<line x1="10" x2="${w - 10}" y1="${(h - 14 - f * (h - 28)).toFixed(1)}" y2="${(h - 14 - f * (h - 28)).toFixed(1)}"/>`).join('');
   return `<svg class="curve" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b7cff" stop-opacity=".45"/><stop offset="1" stop-color="#8b7cff" stop-opacity="0"/></linearGradient></defs>
-    <g class="cg">${grid}</g><path d="${d} L${xy[xy.length - 1][0]} ${h - 14} L${xy[0][0]} ${h - 14}Z" fill="url(#cf)"/><path class="cl" d="${d}" pathLength="1"/></svg>`;
+    <g class="cg">${grid}</g><path d="${d} L${xy[xy.length - 1][0]} ${h - 14} L${xy[0][0]} ${h - 14}Z" fill="url(#cf)"/><path class="cgl" d="${d}" pathLength="1"/></svg>`;
 }
 
 /* Sessiya jurnalidan tezlik nuqtalari: oxirgi 4 soniya bo'yicha */

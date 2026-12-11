@@ -249,7 +249,7 @@ a.node:hover{transform:translate(-50%,-54%)}
 .bdg i{font-style:normal;font-size:26px;width:46px;height:46px;display:grid;place-items:center;border-radius:18px;background:var(--surf2);flex:none} .bdg b{display:block;font-size:14.5px} .bdg span{color:var(--mut);font-size:12.5px}
 .newb .bdg{animation:pop .5s both .7s;border-color:rgba(251,191,36,.45)} .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px} .bdg.off{opacity:.4;filter:grayscale(1)}
 .curve{width:100%;height:120px;display:block;border-radius:18px;background:var(--surf)} .cg line{stroke:var(--line);stroke-dasharray:3 5}
-.cl{fill:none;stroke:#a78bfa;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.4s .3s forwards ease-out} @keyframes dr{to{stroke-dashoffset:0}}
+.cgl{fill:none;stroke:#a78bfa;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:dgl 1.4s .3s forwards ease-out} @keyframes dgl{to{stroke-dashoffset:0}}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99}
 .res b{background:var(--g2);-webkit-background-clip:text;background-clip:text;color:transparent}
 /* yomg'ir */
@@ -517,7 +517,7 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .cc .ti{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center}
 .cc .ti svg{width:13px;height:13px;fill:none;stroke:var(--acc2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cs{height:12px;line-height:0;display:flex} .cs .st{width:11px;height:11px}
-.cl{max-width:100%;font-size:12px;font-weight:700;line-height:1.25;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cl{text-wrap:balance;max-width:100%;font-size:12px;font-weight:700;line-height:1.25;color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .cell.cur .cl,.cell.open .cl{color:var(--fg)}
 .hero2+.hgrid{margin-top:32px}
 @media(min-width:1100px){
