@@ -147,7 +147,7 @@ select{width:auto;min-width:200px} option{color:#111}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== 2-versiya: Z avlod uslubi ===== */
-body::before{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;filter:blur(70px);opacity:.5;
+body::before{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;opacity:.5;
   background:radial-gradient(40% 35% at 20% 25%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(35% 30% at 80% 18%,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 70%);}
 @keyframes aur{to{transform:translate3d(4%,3%,0) scale(1.08) rotate(3deg)}}
 :root[data-theme=light] body::before{opacity:.35}
@@ -177,7 +177,7 @@ body::after{content:none}
 .hr{position:relative;display:grid;place-items:center;min-height:320px}
 .hr .mw.big{filter:drop-shadow(0 30px 40px color-mix(in srgb,var(--acc) 35%,transparent))}
 .mascot.float{animation:fy 4s ease-in-out infinite} @keyframes fy{50%{transform:translateY(-10px)}}
-.m-ant circle{animation:glow 2s ease-in-out infinite} @keyframes glow{50%{filter:drop-shadow(0 0 6px #fbbf24)}}
+.m-ant circle{animation:none}
 .bubble{position:absolute;top:6px;right:-4px;max-width:210px;padding:11px 15px;border-radius:18px 18px 4px 18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:fy 5s ease-in-out infinite;z-index:2}
 .fk{position:absolute;display:grid;place-items:center;min-width:54px;height:54px;padding:0 10px;border-radius:19px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);font:800 22px var(--fm);box-shadow:var(--shadow);animation:fy 6s ease-in-out infinite}
 .fk.k1{left:2%;top:22%;color:#a78bfa} .fk.k2{left:8%;bottom:10%;color:#22d3ee;animation-delay:-2s} .fk.k3{right:4%;bottom:14%;color:#f472b6;animation-delay:-4s}
@@ -329,18 +329,18 @@ g.stars circle{fill:var(--fg);opacity:.7} :root[data-theme=light] g.stars{opacit
 .ulang{margin-top:12px}
 /* darajalar */
 .lvhero{display:flex;gap:22px;align-items:center;padding:20px;border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc2) 10%,transparent));border:1px solid var(--line);margin:14px 0 20px}
-.lvhero h2{margin:2px 0 8px} .lvhero p{margin:10px 0 0} .lv.big{width:54px;height:54px;font-size:26px;border-radius:20px}
+.lvhero h2{margin:2px 0 8px} .lvhero p{margin:10px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap} .lv.big{width:54px;height:54px;font-size:26px;border-radius:20px}
 .xb.wide{width:100%;max-width:340px;height:9px;margin:6px 0}
 .lrows{display:grid;gap:8px}
-.lr{display:grid;grid-template-columns:44px 1fr auto 90px;gap:14px;align-items:center;padding:12px 16px;border-radius:20px;background:var(--surf);border:1px solid var(--line)}
-.lr>b{width:38px;height:38px;border-radius:16px;display:grid;place-items:center;background:var(--surf2);font-size:17px} .lr span{display:block;color:var(--mut);font-size:12.5px}
+.lr{display:grid;grid-template-columns:44px 1fr auto 104px;gap:14px;align-items:center;padding:12px 16px;border-radius:20px;background:var(--surf);border:1px solid var(--line)}
+.lr>b{width:38px;height:38px;border-radius:16px;display:grid;place-items:center;background:var(--surf2);font-size:17px} .lr>div:not(.rws)>span{display:block;color:var(--mut);font-size:12.5px}
 .lr.done>b{background:var(--g2);color:var(--on,#fff)} .lr.cur{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent) inset} .lr.cur>b{background:var(--g2);color:var(--on,#fff)} .lr.lock{opacity:.7}
-.lr u{text-decoration:none;font-weight:800;font-size:13px;color:var(--acc);text-align:right} .rws{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.lr u{text-decoration:none;font-weight:800;font-size:13px;color:var(--acc);text-align:right;white-space:nowrap} .rws{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .rw{display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--surf2);font-size:12.5px;font-weight:700}
 .rsw,.rth{width:24px;height:24px;border-radius:50%;background:var(--p);display:block;overflow:hidden;position:relative} .rth{border-radius:12px;background:var(--bg)} .rth svg{position:absolute;inset:0;width:100%;height:100%}
 .newr{display:flex;flex-direction:column;margin-top:8px;padding:10px 14px;border-radius:18px;background:color-mix(in srgb,var(--acc2) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc2) 35%,transparent)} .newr span{font-size:12.5px;color:var(--mut)}
 a.bc.bl{color:inherit;transition:.2s} a.bc.bl:hover{transform:translateY(-2px);background:var(--surf2)}
-@media(max-width:700px){.lvhero{flex-direction:column;text-align:center}.xb.wide{margin:6px auto}.lr{grid-template-columns:38px 1fr;row-gap:6px}.lr .rws{grid-column:1/-1;justify-content:flex-start}.lr u{display:none}}
+@media(max-width:700px){.lvhero{flex-direction:column;text-align:center}.lvhero .lv.big{margin:0 auto}.lvhero p{justify-content:center}.xb.wide{margin:6px auto}.lr{grid-template-columns:38px 1fr;row-gap:6px}.lr .rws{grid-column:1/-1;justify-content:flex-start}.lr u{display:none}}
 /* o'yin tanlash */
 .gpick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
 .gp{padding:12px 16px;border-radius:20px;border:1px solid var(--line);background:var(--surf);text-align:left;display:flex;flex-direction:column;gap:2px;min-width:150px;transition:.2s} .gp span{font-size:12.5px;color:var(--mut)}
@@ -611,3 +611,13 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
   .hr .bubble{top:16px;left:16px;right:auto;max-width:calc(100% - 32px);border-radius:14px 14px 14px 4px;animation:none;box-shadow:none}
   .hr .fk.k1{left:16px;top:auto;bottom:16px} .hr .fk.k2{left:70px;bottom:16px} .hr .fk.k3{right:16px;bottom:16px}
 }
+
+/* Dizayn tekshiruvi: mobil tekislash */
+@media(max-width:700px){
+  .gpick{display:grid;grid-template-columns:1fr;width:100%} .gpick .gp{width:100%;text-align:left}
+  .scard select{width:100%;min-width:0} .scard .row{align-items:stretch}
+  .cta .btn{flex:1 1 100%;justify-content:center;text-align:center}
+}
+/* onboarding: past ekranda ham sig'sin (2 ustun), mobilda 1 ustun */
+.obc .segs{grid-template-columns:1fr 1fr} .obc .seg{padding:14px 16px}
+@media(max-width:700px){.obc .segs{grid-template-columns:1fr}}
