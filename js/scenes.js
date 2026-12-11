@@ -2,7 +2,7 @@
    Hammasi SVG: rang CSS o'zgaruvchilaridan olinadi, shuning uchun mavzu (qorong'i/yorug') va tanlangan rang bilan avtomatik moslashadi. */
 
 export const ACCENTS = [
-  { id: 'violet', lv: 1, a: '#8b7cff', b: '#22d3ee', al: '#6d5bf0', bl: '#0891b2', n: { uz: 'Binafsha', en: 'Violet', ru: 'Фиолетовый' } },
+  { id: 'violet', lv: 1, a: '#6b7cff', b: '#4cb5e8', al: '#3f4fe0', bl: '#2b84c6', n: { uz: 'Binafsha', en: 'Violet', ru: 'Фиолетовый' } },
   { id: 'sky', lv: 1, a: '#38bdf8', b: '#818cf8', al: '#0284c7', bl: '#6366f1', n: { uz: "Osmon", en: 'Sky', ru: 'Небо' } },
   { id: 'emerald', lv: 3, a: '#34d399', b: '#a3e635', al: '#059669', bl: '#65a30d', n: { uz: 'Zumrad', en: 'Emerald', ru: 'Изумруд' } },
   { id: 'sunset', lv: 5, a: '#fb923c', b: '#f472b6', al: '#ea580c', bl: '#db2777', n: { uz: 'Quyosh botishi', en: 'Sunset', ru: 'Закат' } },

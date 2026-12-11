@@ -59,7 +59,7 @@ export function renderHands(el, kbdEl) {
   el.innerHTML = '<svg class="hands" aria-hidden="true"><g class="hroot"></g></svg>';
   const svg = el.firstChild, root = svg.firstChild;
   const st = { fingers: [], hold: '', codes: [], dn: {} };
-  let G = null, sig = '', cur = '', layer = null, token = 0;
+  let G = null, sig = '', cur = '', layer = null, token = 0, lastTip = null;
   const still = () => document.documentElement.dataset.motion === 'off';
   function layout() {
     const wr = el.getBoundingClientRect(), keys = {};
@@ -86,28 +86,35 @@ export function renderHands(el, kbdEl) {
     if (my !== token || !hit || !G) return;
     const code = name.replace(/^S-/, '');
     const hand = /^(Digit[1-5]|Key[QWERTASDFGZXCVB]|Tab|CapsLock|Backquote|ShiftLeft)$/.test(code) ? 'l' : 'r';
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'hs' + (name.startsWith('S-') ? ' sh' : '') + (snap || still() ? ' now' : ''));
-    g.innerHTML = hit.map(n => `<g data-h="${n.h || hand}">${n.html}</g>`).join('');
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'hs' + (name.startsWith('S-') ? ' sh' : ''));
+    g.innerHTML = '<g class="fit">' + hit.map(n => `<g data-h="${n.h || hand}">${n.html}</g>`).join('') + '</g>';
+    root.querySelectorAll('.hs.out').forEach(x => x.remove());          // tez yozishda eski so'nayotgan qatlamlar to'planib qolmasin
     const old = layer; layer = g; cur = name; root.appendChild(g);
-    fit(g, want.key || code);
+    const tip = fit(g, want.key || code), prev = lastTip; lastTip = tip || prev;
     syncDn();
     if (!old) return;
-    if (snap || still()) { old.remove(); return; }
-    requestAnimationFrame(() => { g.classList.add('in'); setTimeout(() => old.remove(), 170); });
+    if (snap || still() || !g.animate) { old.remove(); return; }
+    /* tabiiy harakat: yangi qo'l eski barmoq uchi turgan joydan tugmaga siljiydi va biroz oshib o'tib joyiga o'tiradi; eskisi darhol so'nadi */
+    const k = .62, ox = tip && prev ? (prev.x - tip.x) * k / G.sc : 0, oy = tip && prev ? (prev.y - tip.y) * k / G.sc : 0;
+    old.classList.add('out'); old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' }).onfinish = () => old.remove();
+    g.animate([{ transform: `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translate(0,0)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.22,1.15,.36,1)' });
   }
   /* Model klaviaturasi bizniki bilan to'liq mos emas: faol barmoq uchi tugma ustiga tushmasa, butun qo'lni (kaftni ham) shu qadar suramiz */
   function fit(g, code) {
-    const k = G.keys[code]; if (!k || /^Shift/.test(code)) return;
-    const act = [...g.querySelectorAll('.st5')].filter(e => !e.closest('[id^=shift]')); if (!act.length) return;
-    const rm = root.getScreenCTM(); if (!rm) return;
+    const k = G.keys[code], fg = g.querySelector('.fit'); if (!k || !fg) return null;
+    const act = [...g.querySelectorAll('.st5')].filter(e => !e.closest('[id^=shift]')); if (!act.length) return null;
+    const rm = root.getScreenCTM(); if (!rm) return null;
     const inv = rm.inverse(); let tip = null;
     act.forEach(e => { const L = e.getTotalLength(), M = inv.multiply(e.getScreenCTM()); for (let i = 0; i <= 60; i++) { const q = e.getPointAtLength(L * i / 60), t = new DOMPoint(q.x, q.y).matrixTransform(M); if (!tip || t.y < tip.y) tip = t; } });
-    if (!tip) return;
-    const p = G.keys.KeyS[0] - G.keys.KeyA[0], hx = Math.max(.22 * p, k[2] / 2 - .35 * p), hy = .22 * p;
-    const px = G.tx + tip.x * G.sc, py = G.ty + tip.y * G.sc;
-    const cl = (v, c, h) => v < c - h ? c - h : v > c + h ? c + h : v;
-    const dx = (cl(px, k[0], hx) - px) / G.sc, dy = (cl(py, k[1], hy) - py) / G.sc;
-    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) g.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
+    if (!tip) return null;
+    let px = G.tx + tip.x * G.sc, py = G.ty + tip.y * G.sc;
+    if (!/^Shift/.test(code)) {
+      const p = G.keys.KeyS[0] - G.keys.KeyA[0], hx = Math.max(.22 * p, k[2] / 2 - .35 * p), hy = .22 * p;
+      const cl = (v, c, h) => v < c - h ? c - h : v > c + h ? c + h : v;
+      const dx = (cl(px, k[0], hx) - px) / G.sc, dy = (cl(py, k[1], hy) - py) / G.sc;
+      if (Math.abs(dx) > .5 || Math.abs(dy) > .5) { fg.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`); px += dx * G.sc; py += dy * G.sc; }
+    }
+    return { x: px, y: py };
   }
   function syncDn() { if (layer) layer.classList.toggle('dn', Object.values(st.dn).some(Boolean)); }
   layout();
