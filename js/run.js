@@ -23,7 +23,9 @@ export class TypingRun {
     Object.assign(this, { view: 'text', limit: 0, onFinish() {}, onTick() {}, onEnter() {}, onEscape() {}, sound: true, inputMode: 'physical', block: true, visual: false }, o);
     this.L = LAYOUTS[this.layoutId];
     this.sess = new Session(this.text, { limit: this.limit, block: this.block !== false, nobs: !!this.nobs });
+    this.touch = matchMedia('(pointer: coarse)').matches;
     this.build();
+    if (this.kbd) { this.kbd.onTap = code => this.tap(code); this.kbd.shift && this.kbd.shift(false); }
   }
   build() {
     const box = this.el;
@@ -47,7 +49,9 @@ export class TypingRun {
     this.cap.addEventListener('blur', () => { if (!this.sess.done) this.fh.classList.add('show'); });
     box.addEventListener('pointerdown', () => setTimeout(() => this.cap.focus({ preventScroll: true }), 0));
     this.cap.focus({ preventScroll: true });
-    if (matchMedia('(pointer: coarse)').matches || !document.hasFocus()) this.fh.classList.add('show');
+    /* sensorli qurilma: tizim klaviaturasi ochilmaydi, ekrandagi tugmalar bosiladi */
+    if (this.touch) { this.cap.setAttribute('inputmode', 'none'); this.fh.hidden = true; }
+    else if (!document.hasFocus()) this.fh.classList.add('show');
     this.timer = setInterval(() => this.tickUI(), 200);
     this.refresh(true);
   }
@@ -58,7 +62,16 @@ export class TypingRun {
     this.kbd && this.kbd.held && this.kbd.held(code, on);
     if (this.hands && this.hands.down) this.hands.down(code === 'ShiftLeft' ? 'lp' : code === 'ShiftRight' ? 'rp' : fingerOf(code), on);
   }
-  destroy() { document.removeEventListener('keydown', this.onKey); document.removeEventListener('keyup', this.onUp); window.removeEventListener('blur', this.onBlur); this.onBlur(); clearInterval(this.timer); }
+  tap(code) {
+    if (this.sess.done) return;
+    if (/^Shift/.test(code)) { this.shiftOn = !this.shiftOn; this.kbd.shift(this.shiftOn); return; }
+    if (code === 'Backspace') { if (this.sess.back()) { this.refresh(); this.tickUI(); } return; }
+    const m = this.L.map[code]; if (!m) return;
+    const ch = this.shiftOn ? (m[1] || m[0]) : m[0];
+    if (this.shiftOn) { this.shiftOn = false; this.kbd.shift(false); }
+    this.process(ch, code);
+  }
+  destroy() { if (this.kbd) this.kbd.onTap = null; document.removeEventListener('keydown', this.onKey); document.removeEventListener('keyup', this.onUp); window.removeEventListener('blur', this.onBlur); this.onBlur(); clearInterval(this.timer); }
   targetOf(ch) {
     const info = this.L.char[ch]; if (!info) return { codes: [], fingers: [] };
     const f = fingerOf(info.code); const codes = [info.code]; const fingers = [f];

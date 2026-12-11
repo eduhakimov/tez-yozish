@@ -2,11 +2,13 @@
 import { LAYOUTS, ROWS, fingerOf } from './layouts.js';
 
 const isLetter = c => /\p{L}/u.test(c);
+const esc = c => String(c).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 
 export function renderKeyboard(el, layoutId) {
   const L = LAYOUTS[layoutId];
   const key = (code, w, label, cls = '') => `<div class="key ${cls}" data-code="${code}" style="--w:${w}">${label}</div>`;
-  const lab = code => { const b = L.map[code][0]; return `<span>${isLetter(b) ? b.toUpperCase() : b}</span>`; };
+  const up = b => isLetter(b) ? b.toUpperCase() : b;
+  const lab = code => { const [b, s] = L.map[code]; return `<span data-b="${esc(up(b))}" data-s="${esc(up(s || b))}">${esc(up(b))}</span>`; };
   const typed = (code, w) => key(code, w, lab(code), 'f-' + fingerOf(code));
   const row0 = ROWS[0].map(c => typed(c, 1)).join('') + key('Backspace', 2, '⌫', 'k-sp');
   const row1 = key('Tab', 1.5, 'Tab', 'k-sp') + ROWS[1].slice(0, 12).map(c => typed(c, 1)).join('') + typed('Backslash', 1.5);
@@ -16,7 +18,15 @@ export function renderKeyboard(el, layoutId) {
   el.innerHTML = `<div class="kb">${[row0, row1, row2, row3, row4].map((r, i) => `<div class="kr kr${i}">${r}</div>`).join('')}</div>`;
   const map = {};
   el.querySelectorAll('.key').forEach(k => { map[k.dataset.code] = k; });
-  return {
+  /* sensorli ekran: tugmani bosish = yozish. api.onTap ni TypingRun o'rnatadi */
+  el.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.key'); if (!k || !api.onTap || e.pointerType === 'mouse') return;
+    e.preventDefault(); k.classList.add('tap'); setTimeout(() => k.classList.remove('tap'), 140); api.onTap(k.dataset.code);
+  });
+  const api = {
+    onTap: null,
+    /* bir bosishlik Shift: yoqilganda tugmalardagi belgilar almashadi */
+    shift(on) { el.classList.toggle('sh', !!on); el.querySelectorAll('.key span[data-b]').forEach(s => { s.textContent = on ? s.dataset.s : s.dataset.b; }); },
     clear() { el.querySelectorAll('.key.next,.key.intro,.key.hold').forEach(k => k.classList.remove('next', 'intro', 'hold')); },
     /* Shift kabi ushlab turiladigan tugma alohida ko'rinishda (hold), bosiladigan tugma (next) */
     next(codes) { this.clear(); codes.forEach(c => map[c] && map[c].classList.add(/^Shift/.test(c) ? 'hold' : 'next')); },
@@ -27,6 +37,7 @@ export function renderKeyboard(el, layoutId) {
     held(code, on) { const k = map[code]; if (k) k.classList.toggle('held', !!on); },
     release() { el.querySelectorAll('.key.held').forEach(k => k.classList.remove('held')); }
   };
+  return api;
 }
 
 /* Qo'llar: har barmoq alohida guruh (<g class="fw">), ichida shakl.

@@ -64,3 +64,7 @@ add('ru', { look_t: 'Оформление', s_accent: 'Цвет', s_scene: 'Фо
 add('uz', { b_perfect: 'Mukammal tezlik', b_perfect_d: 'Maqsaddan 2,5 baravar tez va deyarli xatosiz', b_cert: 'Sertifikat egasi', b_cert_d: 'Yozish sinovidan sertifikat oldingiz' });
 add('en', { b_perfect: 'Perfect speed', b_perfect_d: '2.5x the goal, nearly flawless', b_cert: 'Certified', b_cert_d: 'Earned a typing certificate' });
 add('ru', { b_perfect: 'Идеальная скорость', b_perfect_d: 'В 2,5 раза быстрее цели без ошибок', b_cert: 'Сертификат', b_cert_d: 'Получен сертификат' });
+
+add('uz', { nav_more: 'Yana', more_d: 'Batafsil', nav_a11y: 'Qulaylik', mob_note: 'Telefonda ekran tugmalarini bosib mashq qilasiz. Tez yozishni o\u2018rganish uchun kompyuter klaviaturasi kerak.' });
+add('en', { nav_more: 'More', more_d: 'Details', nav_a11y: 'Accessibility', mob_note: 'On a phone you practise by tapping the on-screen keys. To learn fast typing you need a computer keyboard.' });
+add('ru', { nav_more: 'Ещё', more_d: 'Подробнее', nav_a11y: 'Доступность', mob_note: 'На телефоне вы тренируетесь, нажимая клавиши на экране. Для быстрой печати нужна клавиатура компьютера.' });

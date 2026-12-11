@@ -34,12 +34,22 @@ function applySettings() {
   const A = S().a11y || {}; document.documentElement.dataset.a11y = ['low', 'dys', 'blind', 'deaf'].filter(k => A[k]).join(' ') || 'none';
   $('#nav').innerHTML = [['#/', 'nav_lessons'], ['#/sinov', 'nav_test'], ['#/oyin', 'nav_game'], ['#/reyting', 'nav_rank'], ['#/erkin', 'nav_free'], ['#/natija', 'nav_stats'], ['#/sozlama', 'nav_set']]
     .map(([h, k]) => `<a href="${h}" data-k="${k}">${t(k)}</a>`).join('');
+  $('#bnav').innerHTML = [['#/', 'nav_lessons', NAVIC.home], ['#/sinov', 'nav_test', ICON.test], ['#/oyin', 'nav_game', ICONG()], ['#/natija', 'nav_stats', ICON.stats]]
+    .map(([h, k, ic]) => `<a href="${h}">${ic}<span>${t(k)}</span></a>`).join('') + `<button type="button" id="bn-more">${NAVIC.more}<span>${t('nav_more')}</span></button>`;
+  $('#bn-more').onclick = moreSheet;
   $('#brand').textContent = t('brand');
   $('#site').innerHTML = `<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>${t('main_site')}</span>`; $('#site').title = t('main_site');
   hud();
 }
 const ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.100v2.400M2.500 12h2.400M19.100 12h2.400M5.300 5.300l1.700 1.700M17 17l1.700 1.700M5.300 18.700L7 17M17 7l1.700-1.700"/></svg>';
 const ICON_MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>';
+const NAVIC = { home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>', more: '<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>' };
+/* telefon: pastki menyudagi "Yana" varaqasi */
+function moreSheet() {
+  const o = document.createElement('div'); o.className = 'modal in sheet';
+  o.innerHTML = `<div class="card-res"><h3>${t('nav_more')}</h3><div class="shl">${[['#/erkin', 'nav_free'], ['#/reyting', 'nav_rank'], ['#/daraja', 'lv_page'], ['#/qulaylik', 'nav_a11y'], ['#/sozlama', 'nav_set']].map(([h, k]) => `<a class="btn" href="${h}">${t(k)}</a>`).join('')}</div></div>`;
+  document.body.appendChild(o); o.onclick = e => { if (e.target === o || e.target.closest('a')) o.remove(); };
+}
 function hud() {
   const g = PG.state(), [a, b] = PG.levelSpan(g.level);
   $('#hud').innerHTML = `<a class="hs ${g.streak ? 'on' : ''}" href="#/natija" title="${t('streak')}">${flame()}<b>${g.streak}</b></a>
@@ -143,6 +153,7 @@ function shell(layoutId, opts) {
     <div class="ltop"><a class="back" href="${opts.back}">← ${t('back')}</a><div class="ltitle">${esc(opts.title)}</div>
       <div class="ltools"><button id="b-rs" title="${t('restart')}">↻</button><button id="b-kb" class="${S().keyboard ? 'on' : ''}" title="${t('s_kb')}">⌨</button><button id="b-hd" class="${S().hands ? 'on' : ''}" title="${t('s_hands')}">✋</button><button id="b-hm" title="Qo'l yo'riqnomasi: ${hl[S().hmode || 'both']}"><small>${{ both: '2', left: 'L', right: 'R' }[S().hmode || 'both']}</small></button><button id="b-sn" class="${S().sound ? 'on' : ''}" title="${t('s_sound')}">♪</button><button id="b-gr" title="Sozlamalar">⚙</button></div></div>
     <div class="gpop" id="gpop" hidden><label class="sw"><input type="checkbox" id="g-bl" ${S().block ? 'checked' : ''}><i></i><span>Xatoda to'xtash</span></label>
+      <label class="sw only-m"><input type="checkbox" id="g-sn" ${S().sound ? 'checked' : ''}><i></i><span>${t('s_sound')}</span></label>
       <label class="sw"><input type="checkbox" id="g-vo" ${S().voice ? 'checked' : ''}><i></i><span>Ovozli yo'l-yo'riq</span></label>
       <div class="gks">${KSTYLES.map(([k, n]) => `<button class="gk ${S().kstyle === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div></div>
     <div class="goal">${opts.sub || ''}</div>
@@ -161,6 +172,7 @@ function shell(layoutId, opts) {
   $('#b-gr').onclick = () => { $('#gpop').hidden = !$('#gpop').hidden; };
   $('#g-bl').onchange = e => { Store.setting('block', e.target.checked); if (run) run.sess.block = e.target.checked; };
   $('#g-vo').onchange = e => Store.setting('voice', e.target.checked);
+  $('#g-sn').onchange = e => { Store.setting('sound', e.target.checked); $('#b-sn').classList.toggle('on', e.target.checked); if (run) run.sound = e.target.checked; };
   app.querySelectorAll('.gk').forEach(b => b.onclick = () => { Store.setting('kstyle', b.dataset.k); applySettings(); app.querySelectorAll('.gk').forEach(x => x.classList.toggle('on', x === b)); });
   if (opts.nav && opts.nav.next) $('#b-sk').onclick = () => { if (opts.nav.skip) opts.nav.skip(); location.hash = `#/dars/${layoutId}/${opts.nav.next.id}`; };
   return { kbd, hands, lw };
@@ -270,8 +282,7 @@ function rewardHTML(a) {
   const [xa, xb] = PG.levelSpan(a.level), pct = x => Math.max(0, Math.min(100, (x - xa) / (xb - xa) * 100));
   return `<div class="xpbox"><div class="xpt"><b>${t('xp_gain', { n: a.xp })}</b><span>${t('lvl_n', { n: a.level })} · ${t(PG.rankKey(a.level))}</span></div>
     <i class="xb"><u data-from="${a.leveled ? 0 : pct(a.from)}" data-to="${pct(a.to)}"></u></i></div>
-    ${a.leveled ? `<div class="lvlup">${t('lvl_up')} <b>${t('lvl_n', { n: a.level })}</b></div>${REWARDS.filter(r => r.lv > PG.levelOf(a.from) && r.lv <= a.level).map(r => `<a class="newr" href="#/sozlama"><b>${t('lv_new')}: ${r.n[lang()] || r.n.uz}</b><span>${t('lv_use')}</span></a>`).join('')}` : ''}
-    ${a.badges.length ? `<div class="newb"><h4>${t('badge_new')}</h4>${a.badges.map(b => `<div class="bdg"><i>${b.ic}</i><div><b>${t('b_' + b.id)}</b><span>${t('b_' + b.id + '_d')}</span></div></div>`).join('')}</div>` : ''}`;
+    ${a.leveled || a.badges.length ? `<div class="rchips">${a.leveled ? `<span class="rc lu">${t('lvl_up')} <b>${t('lvl_n', { n: a.level })}</b></span>${REWARDS.filter(r => r.lv > PG.levelOf(a.from) && r.lv <= a.level).map(r => `<a class="rc nw" href="#/sozlama" title="${t('lv_use')}">${t('lv_new')}: <b>${r.n[lang()] || r.n.uz}</b></a>`).join('')}` : ''}${a.badges.map(b => `<span class="rc bd" title="${t('b_' + b.id + '_d')}"><i>${b.ic}</i>${t('b_' + b.id)}</span>`).join('')}</div>` : ''}`;
 }
 function animateCard(m, big) {
   m.querySelectorAll('[data-to]').forEach(el => { if (el.tagName === 'B') countUp(el, +el.dataset.to, 900, +el.dataset.dec, el.dataset.suf); });
@@ -292,9 +303,10 @@ function finishLesson(layoutId, ls, st, sess, text) {
   const weak = analyze(sess, layoutId), passed = stn >= 1;
   const m = modal(`<div class="rh">${mascot(stn >= 3 ? 'happy' : passed ? 'idle' : 'sad', 96, 'float')}<div><h2>${t('res_t')}</h2><p class="verdict ${passed ? 'ok' : 'no'}">${perfect ? 'Mukammal natija!' : passed ? t('pass') : t('failed')}</p></div></div>
     <div class="stars big">${stars(stn)}</div>
-    <div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}${metric(st.errors, t('errs'))}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div><div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
+    <div class="res r3">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div></div>
     <p class="goalnote">${t('goal', { n: ls.goal })} · 1 yulduz uchun aniqlik ${minAccFor(ls.n)}%+ · 5 yulduz: maqsad va 98%+</p>${rewardHTML(aw)}
-    <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(weak)}
+    <details class="more"><summary>${t('more_d')}</summary><div class="res r3">${metric(st.errors, t('errs'))}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}<div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
+    <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(weak)}</details>
     <div class="acts"><button class="btn" id="m-rt">${t('retry')}</button>${nxt ? `<a class="btn ${passed ? 'pri' : ''}" id="m-nx" href="#/dars/${layoutId}/${nxt.id}">${t('next')}</a>` : ''}<a class="btn" href="#/">${t('to_lessons')}</a></div>`);
   const primary = passed && nxt ? $('#m-nx') : $('#m-rt'); if (primary) primary.classList.add('pri');
   $('#m-rt').onclick = () => $('#b-rs').click();
@@ -341,9 +353,10 @@ function runFree(layoutId, text, limit, mode, title, back, opts = {}) {
         Store.addKeys(layoutId, sess.errMap); Store.addPairs(layoutId, sess.pairMap); saveAttempt(layoutId, title, sess); Store.save();
         const canCert = opts.cert && st.sec >= 55 && st.acc >= 95 && st.wpm >= 20;
         const aw = PG.award({ mode, sec: st.sec, typed: st.typed, wpm: st.wpm, acc: st.acc, stars: 0, cert: canCert });
-        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}${metric(st.errors, t('errs'))}${metric(st.typed, t('chars'))}<div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
-          ${canCert ? `<div class="newr certb"><b>Sertifikat ochildi: ${certLevel(st.wpm)}</b><button class="btn pri" id="m-ct">Sertifikatni olish</button></div>` : ''}
-          ${rewardHTML(aw)}<h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(analyze(sess, layoutId))}<div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
+        const m2 = modal(`<div class="rh">${mascot(st.acc >= 95 ? 'happy' : 'idle', 96, 'float')}<div><h2>${t('res_t')}</h2></div></div><div class="res r3">${metric(st.wpm, t('wpm'), 1)}${metric(st.acc, t('acc'), 1, '%')}<div><b>${mmss(st.sec)}</b><span>${t('time')}</span></div></div>
+          ${canCert ? `<div class="newr certb"><b>Sertifikat ochildi: ${certLevel(st.wpm)}</b><button class="btn" id="m-ct">Sertifikatni olish</button></div>` : ''}
+          ${rewardHTML(aw)}<details class="more"><summary>${t('more_d')}</summary><div class="res">${metric(st.errors, t('errs'))}${metric(st.real, 'Tuzatishsiz aniqlik', 1, '%')}${metric(st.typed, t('chars'))}<div><b>${Math.round(pts(layoutId))}</b><span>O'rtacha tezlik</span></div></div>
+          <h4>${t('speed_curve')}</h4>${curve(timeline(sess.log, st.sec))}${weakHTML(analyze(sess, layoutId))}</details><div class="acts"><button class="btn pri" id="m-rt">${t('retry')}</button><a class="btn" href="${back}">${t('back')}</a></div>`);
         $('#m-rt').onclick = () => $('#b-rs').click();
         if (canCert) $('#m-ct').onclick = () => certDialog({ at: Date.now(), layout: layoutId, wpm: st.wpm, acc: st.acc, title: certLevel(st.wpm), name: S().name || '' }, true);
         animateCard(m2, canCert ? 1.2 : 0);
@@ -622,7 +635,8 @@ async function rank() {
 function route() {
   leave();
   const [, p, a, b] = location.hash.split('/');
-  document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
+  document.querySelectorAll('#nav a,#bnav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
+  { const mb = $('#bn-more'); if (mb) mb.classList.toggle('on', ['erkin', 'reyting', 'daraja', 'qulaylik', 'sozlama'].includes(p)); const sh = $('.sheet'); if (sh) sh.remove(); }
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
   else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();

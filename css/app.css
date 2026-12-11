@@ -142,7 +142,7 @@ select{width:auto;min-width:200px} option{color:#111}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} .hnd{max-width:340px} .ltitle{font-size:15px}
   .row{flex-direction:column;align-items:flex-start;gap:8px} .kb{padding:8px}
 }
-@media(max-width:700px){.kbd,.hnd{display:none}}
+@media(max-width:700px){.hnd{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== 2-versiya: Z avlod uslubi ===== */
@@ -288,7 +288,7 @@ a.node:hover{transform:translate(-50%,-54%)}
 :root[data-bg=mountains] body::after,:root[data-bg=ocean] body::after,:root[data-bg=city] body::after,:root[data-bg=space] body::after{opacity:0}
 /* shisha kartalar fon ustida o'qilishi uchun */
 :root[data-bg=mountains] .panel,:root[data-bg=ocean] .panel,:root[data-bg=city] .panel,:root[data-bg=space] .panel{backdrop-filter:blur(10px)}
-.stars circle{fill:var(--fg);opacity:.7} :root[data-theme=light] .stars{opacity:.0}
+g.stars circle{fill:var(--fg);opacity:.7} :root[data-theme=light] g.stars{opacity:0}
 .tw{animation:tw 5s ease-in-out infinite} @keyframes tw{50%{opacity:.15}}
 .drift1{animation:dr 60s ease-in-out infinite alternate} .drift2{animation:dr 42s ease-in-out infinite alternate-reverse}
 @keyframes dr{to{transform:translateX(-36px)}}
@@ -433,3 +433,50 @@ a.bc.bl{color:inherit;transition:.2s} a.bc.bl:hover{transform:translateY(-2px);b
   .live{gap:8px} .live div{padding:5px 10px;display:flex;align-items:baseline;justify-content:center;gap:8px} .live b{display:inline;font-size:18px} .live span{font-size:11px}
   .kbd{--u:min(46px,calc((100dvh - 548px)/5.300),calc((100vw - 64px - 14*var(--g))/15))} .hnd{max-width:380px}
 }
+/* ---- natija oynasi: ekranga sig'adi, asosiy tugma doim ko'rinadi ---- */
+.card-res{max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.card-res>.acts{position:sticky;bottom:-26px;margin:16px -24px -26px;padding:14px 24px 20px;background:var(--bg2);border-top:1px solid var(--line);z-index:2}
+.res.r3{grid-template-columns:repeat(3,1fr)} .res.r3 b{font-size:26px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.rc{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--surf);border:1px solid var(--line);animation:up .4s both .4s}
+.rc i{font-style:normal} .rc.lu,.rc.bd{border-color:rgba(251,191,36,.45)} .rc.lu{background:linear-gradient(135deg,rgba(251,191,36,.18),rgba(251,113,133,.18))}
+.rc.nw{border-color:color-mix(in srgb,var(--acc2) 40%,transparent);background:color-mix(in srgb,var(--acc2) 14%,transparent)}
+details.more{margin-top:12px} details.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:12px;color:var(--mut);font-weight:700;font-size:13.5px}
+details.more summary::-webkit-details-marker{display:none} details.more summary:hover{color:var(--fg);background:var(--surf)}
+details.more summary:after{content:'';width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg);transition:transform .2s} details.more[open] summary:after{transform:translateY(2px) rotate(-135deg)}
+/* ---- sensorli ekran: ekran klaviaturasi bosiladi ---- */
+.key{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.key.tap{transform:scale(1.14)!important;filter:brightness(1.45)}
+.key.intro{padding:0}
+.kbd.sh .key[data-code^=Shift]{background:var(--acc);color:var(--on,#0a0c14);opacity:1;border-color:transparent}
+@media(pointer:coarse){.nokb .kbd{display:flex}}
+.only-m{display:none}
+#bnav{display:none}
+@media(max-width:700px){
+  .only-m{display:flex}
+  /* dars: sarlavha to'liq, ikki asbob, klaviatura pastga yopishgan */
+  .lw{gap:10px} .ltop{flex-wrap:wrap;gap:8px} .ltitle{order:3;flex-basis:100%;white-space:normal;text-align:left;font-size:17px;line-height:1.3}
+  .ltools{margin-left:auto} #b-kb,#b-hd,#b-hm,#b-sn{display:none} .goal{margin-top:0;text-align:left} .area{min-height:0}
+  .live{gap:6px} .live div{padding:5px 4px;border-radius:12px;display:flex;align-items:baseline;justify-content:center;gap:5px} .live b{display:inline;font-size:16px} .live span{font-size:10px;letter-spacing:.02em}
+  .kbd:not([hidden]){display:flex!important;--g:3px;--u:calc((100vw - 8px - 13*var(--g))/14);margin:0 -12px;position:sticky;bottom:0;z-index:5}
+  .kb{padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0;width:100%;background:color-mix(in srgb,var(--bg2) 94%,transparent)}
+  .key{height:44px;border-radius:8px;font-size:15px} .key.k-sp{font-size:10px;opacity:.8} .key.next,.key.intro{transform:none}
+  .key[data-code=Tab],.key[data-code=CapsLock],.key[data-code=Enter]{display:none}
+  .key[data-code=Backspace],.key[data-code=Backslash]{--w:1!important} .key[data-code=Backspace]{font-size:15px}
+  .key[data-code=ShiftLeft],.key[data-code=ShiftRight]{--w:1.5!important} .key[data-code=Space]{--w:7!important}
+  .lnav{margin-top:4px}
+  /* pastki menyu */
+  #nav{display:none} #hud{margin-left:auto}
+  #bnav{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+  #bnav a,#bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 2px;border:0;background:none;border-radius:14px;color:var(--mut);font:700 11px var(--fb);cursor:pointer}
+  #bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} #bn-more svg{stroke-width:3.4}
+  #bnav .on{color:var(--fg);background:var(--surf2)} #bnav .on svg{stroke:var(--acc)}
+  main{padding-bottom:96px}
+  body:has(#lw) #bnav,body:has(#lw) #fbtn{display:none} body:has(#lw) main{padding-bottom:0}
+  .card-res>.acts{margin:14px -24px -26px;padding:12px 14px 16px;flex-wrap:nowrap;gap:8px} .card-res>.acts .btn{flex:1 1 auto;justify-content:center;padding:12px 8px;font-size:14px;white-space:nowrap}
+  body{overflow-x:clip} .bubble{right:0} .bento{grid-template-columns:repeat(2,minmax(0,1fr))} .bc{min-width:0;padding:12px;gap:10px;border-radius:22px} .bc>div{min-width:0} .bc b{font-size:16px;overflow-wrap:anywhere} .bc span{font-size:10.5px;letter-spacing:.03em} .bc .lv{width:42px;height:42px;font-size:20px;flex:none} #fbtn{width:42px;height:42px;left:12px;bottom:calc(72px + env(safe-area-inset-bottom))} #fbtn svg{width:19px;height:19px}
+}
+.modal.sheet{place-items:end center;padding:0}
+.sheet .card-res{width:100%;max-width:none;border-radius:28px 28px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));text-align:left} .sheet h3{margin:0 0 12px}
+.shl{display:grid;gap:8px} .shl .btn{justify-content:flex-start;width:100%}
+
