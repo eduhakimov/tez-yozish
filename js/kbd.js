@@ -63,19 +63,19 @@ export function renderHands(el, kbdEl) {
   const still = () => document.documentElement.dataset.motion === 'off';
   function layout() {
     const wr = el.getBoundingClientRect(), keys = {};
-    if (kbdEl) kbdEl.querySelectorAll('.key[data-code]').forEach(k => { const r = k.getBoundingClientRect(); keys[k.dataset.code] = [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top]; });
+    if (kbdEl) kbdEl.querySelectorAll('.key[data-code]').forEach(k => { const r = k.getBoundingClientRect(); keys[k.dataset.code] = [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top, r.width]; });
     if (!wr.width || !keys.KeyA || !keys.KeyS) { G = null; sig = ''; return; }
     const sg = [wr.width, wr.height, keys.KeyA.join(), keys.KeyS.join()].join('|'); if (sg === sig && G) return; sig = sg;
     const sc = (keys.KeyS[0] - keys.KeyA[0]) / SVG_P;
     svg.setAttribute('viewBox', `0 0 ${Math.round(wr.width)} ${Math.round(wr.height)}`);
     root.setAttribute('transform', `translate(${(keys.KeyA[0] - AX * sc).toFixed(1)} ${(keys.KeyA[1] - AY * sc).toFixed(1)}) scale(${sc.toFixed(4)})`);
-    G = { keys };
+    G = { keys, sc, tx: keys.KeyA[0] - AX * sc, ty: keys.KeyA[1] - AY * sc };
     if (!layer) show({ name: cur || 'HomeRow', alt: 'HomeRow' }, true);
   }
   /* holat nomi: bitta tugma bosilsa shu tugma; Shift bilan bo'lsa S-<kod>; faqat Shift bo'lsa uning o'zi; aks holda bosh qator */
   function pick() {
     const shift = st.codes.find(c => SHIFT_HAND[c]), keys = st.codes.filter(c => !SHIFT_HAND[c] && c !== 'Space'), hasSpace = st.codes.includes('Space');
-    if (keys.length === 1) { const c = FALLBACK[keys[0]] || keys[0]; return { name: (shift || st.hold) ? 'S-' + c : c, alt: c }; }
+    if (keys.length === 1) { const c = FALLBACK[keys[0]] || keys[0]; return { name: (shift || st.hold) ? 'S-' + c : c, alt: c, key: keys[0] }; }
     if (!keys.length && shift) return { name: shift, alt: shift };
     if (!keys.length && hasSpace && st.codes.length === 1) return { name: 'Space', alt: 'Space' };
     return { name: 'HomeRow', alt: 'HomeRow' };
@@ -89,12 +89,26 @@ export function renderHands(el, kbdEl) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'hs' + (name.startsWith('S-') ? ' sh' : '') + (snap || still() ? ' now' : ''));
     g.innerHTML = hit.map(n => `<g data-h="${n.h || hand}">${n.html}</g>`).join('');
     const old = layer; layer = g; cur = name; root.appendChild(g);
+    fit(g, want.key || code);
     syncDn();
     if (!old) return;
     if (snap || still()) { old.remove(); return; }
     requestAnimationFrame(() => { g.classList.add('in'); setTimeout(() => old.remove(), 170); });
   }
-  const fingerHand = f => f && f[0];
+  /* Model klaviaturasi bizniki bilan to'liq mos emas: faol barmoq uchi tugma ustiga tushmasa, butun qo'lni (kaftni ham) shu qadar suramiz */
+  function fit(g, code) {
+    const k = G.keys[code]; if (!k || /^Shift/.test(code)) return;
+    const act = [...g.querySelectorAll('.st5')].filter(e => !e.closest('[id^=shift]')); if (!act.length) return;
+    const rm = root.getScreenCTM(); if (!rm) return;
+    const inv = rm.inverse(); let tip = null;
+    act.forEach(e => { const L = e.getTotalLength(), M = inv.multiply(e.getScreenCTM()); for (let i = 0; i <= 60; i++) { const q = e.getPointAtLength(L * i / 60), t = new DOMPoint(q.x, q.y).matrixTransform(M); if (!tip || t.y < tip.y) tip = t; } });
+    if (!tip) return;
+    const p = G.keys.KeyS[0] - G.keys.KeyA[0], hx = Math.max(.22 * p, k[2] / 2 - .35 * p), hy = .22 * p;
+    const px = G.tx + tip.x * G.sc, py = G.ty + tip.y * G.sc;
+    const cl = (v, c, h) => v < c - h ? c - h : v > c + h ? c + h : v;
+    const dx = (cl(px, k[0], hx) - px) / G.sc, dy = (cl(py, k[1], hy) - py) / G.sc;
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) g.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
+  }
   function syncDn() { if (layer) layer.classList.toggle('dn', Object.values(st.dn).some(Boolean)); }
   layout();
   if (window.ResizeObserver && kbdEl) new ResizeObserver(() => layout()).observe(kbdEl);
