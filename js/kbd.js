@@ -94,10 +94,10 @@ export function renderHands(el, kbdEl) {
     syncDn();
     if (!old) return;
     if (snap || still() || !g.animate) { old.remove(); return; }
-    /* tabiiy harakat: yangi qo'l eski barmoq uchi turgan joydan tugmaga siljiydi va biroz oshib o'tib joyiga o'tiradi; eskisi darhol so'nadi */
-    const k = .62, ox = tip && prev ? (prev.x - tip.x) * k / G.sc : 0, oy = tip && prev ? (prev.y - tip.y) * k / G.sc : 0;
-    old.classList.add('out'); old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' }).onfinish = () => old.remove();
-    g.animate([{ transform: `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translate(0,0)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.22,1.15,.36,1)' });
+    /* yumshoq harakat: eski qo'l darhol almashadi (ikkilanish/xiralashish yo'q), yangisi eski barmoq uchi tomondan tugmaga siljib, tez sekinlashib to'xtaydi */
+    old.remove();
+    const k = .4, ox = tip && prev ? (prev.x - tip.x) * k / G.sc : 0, oy = tip && prev ? (prev.y - tip.y) * k / G.sc : 0;
+    g.animate([{ transform: `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` }, { transform: 'translate(0,0)' }], { duration: 200, easing: 'cubic-bezier(.2,.75,.25,1)' });
   }
   /* Model klaviaturasi bizniki bilan to'liq mos emas: faol barmoq uchi tugma ustiga tushmasa, butun qo'lni (kaftni ham) shu qadar suramiz */
   function fit(g, code) {
