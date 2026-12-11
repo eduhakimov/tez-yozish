@@ -83,7 +83,7 @@ export function renderHands(el, kbdEl) {
   const st = { fingers: [], hold: '', codes: [], anc: '', dn: {} };
   let G = null, raf = 0, all = [], sig = '';
   const still = () => document.documentElement.dataset.motion === 'off';
-  const fOf = c => c === 'ShiftLeft' ? 'lp' : c === 'ShiftRight' ? 'rp' : fingerOf(c);
+  const fOf = c => c === 'ShiftLeft' || c === 'Tab' || c === 'CapsLock' ? 'lp' : c === 'ShiftRight' || c === 'Enter' || c === 'Backspace' ? 'rp' : fingerOf(c);
   function layout() {
     const wr = el.getBoundingClientRect(), keys = {};
     if (kbdEl) kbdEl.querySelectorAll('.key[data-code]').forEach(k => { const r = k.getBoundingClientRect(); keys[k.dataset.code] = [r.left + r.width / 2 - wr.left, r.top + r.height / 2 - wr.top, r.width]; });
@@ -127,20 +127,25 @@ export function renderHands(el, kbdEl) {
      3) Tugma barmoq yetadigan joydan uzoqda bo'lsa (raqamlar, Shift, Enter), yetmagan qismiga butun qo'l yaxlit suriladi:
         burilmaydi, barmoqlar orasi o'zgarmaydi.
      4) Harakat silliq va tebranishsiz (oshib o'tmaydi); bosilganda barmoq uchi sal botadi. */
-  const FREACH = { i: [1.05, 1.08], m: [.5, 1.08], r: [.5, 1.08], p: [.6, 1.08] };      // barmoq uchi kaftga nisbatan qancha yonga / tikka siljiy oladi (tugma qadamida)
+  /* Har bir tugma uchun qo'l holati: qo'l qancha suriladi (tugma qadamida), qolganini barmoqning o'zi bajaradi.
+     Umumiy qoida: yuqori qatorga barmoq uzayadi (qo'l sal ko'tariladi), pastki qatorga qo'l yarim qadam tushadi
+     (barmoq ortiqcha bukilib qolmasin), yon tomonga 0.3 qadamdan ortig'ini qo'l bajaradi. POSE - alohida sozlangan tugmalar. */
+  const POSE = { KeyG: [.35, 0], KeyH: [-.35, 0], KeyT: [.3, -.25], KeyY: [-.55, -.25], KeyB: [.8, .55], KeyN: [-.2, .5],
+    Digit5: [.55, -1.1], Digit6: [-1.0, -1.1], Backquote: [-1.3, -1.1], Tab: [-.7, -.35], CapsLock: [-.5, 0], ShiftLeft: [-.45, .5],
+    Quote: [.6, 0], Enter: [1.1, 0], BracketLeft: [.5, -.3], BracketRight: [1.25, -.3], Backslash: [2.0, -.3], Minus: [.45, -1.1], Equal: [1.2, -1.1], Backspace: [2.2, -1.1], ShiftRight: [.9, .5] };
+  const poseOf = (c, u, v) => POSE[c] || [Math.sign(u) * Math.max(0, Math.abs(u) - .3) * .75, v < 0 ? v * .2 + Math.min(0, v + 1) * .9 : v * .5];
   const xf = (H, q, off) => [q[0] + off[0], q[1] + off[1]];
   function aim(snap) {
     if (!G) return;
-    const want = {}, p = G.p;
+    const want = {}, wc = {}, p = G.p;
     st.codes.forEach(c => { const f = fOf(c), k = G.keys[c]; if (!k || f === 'th' || want[f] || !(st.fingers.includes(f) || st.hold === f)) return;
       /* keng tugmada (Shift, Enter) barmoq tugmaning o'ziga yaqin chetiga boradi */
       const hx = G.hands[f[0]].fs[f].home[0], m = Math.max(0, k[2] / 2 - p * .45);
-      want[f] = [Math.min(k[0] + m, Math.max(k[0] - m, hx)), k[1]]; });
+      want[f] = [Math.min(k[0] + m, Math.max(k[0] - m, hx)), k[1]]; wc[f] = c; });
     for (const h of ['l', 'r']) {
       const H = G.hands[h], ids = HSET[h], lead = ids.find(f => want[f]);
       let off = [0, 0];
-      if (lead) { const F = H.fs[lead], R = FREACH[lead[1]], dx = want[lead][0] - F.home[0], dy = want[lead][1] - F.home[1];
-        off = [dx - Math.max(-R[0] * p, Math.min(R[0] * p, dx)), dy - Math.max(-R[1] * p, Math.min(R[1] * p, dy))]; }
+      if (lead) { const F = H.fs[lead], o = poseOf(wc[lead], (want[lead][0] - F.home[0]) / p, (want[lead][1] - F.home[1]) / p); off = [o[0] * p, o[1] * p]; }
       H.offTo = off;
       ids.forEach(f => { const F = H.fs[f]; F.to = want[f] ? [want[f][0], want[f][1]] : [F.home[0] + off[0], F.home[1] + off[1]]; });
     }
