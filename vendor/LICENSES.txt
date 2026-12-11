@@ -2,3 +2,10 @@
 img/qol/*.svg - qo'l holatlari (har bir tugma uchun, 104 ta)
   Manba: TypingClub (typingclub.com). Huquq egasi tomonidan loyihada integratsiya qilish, grafikani tahrirlash/ranglarini o'zgartirish
   va tijoriy loyihada ishlatish uchun rasmiy ruxsat berilgan (foydalanuvchi tasdig'i bilan, 2026-12-11).
+
+img/bg/sxema.svg - fon: "Blue technical background 1" (Magnific, muallif juicy_fish, id 34293835)
+  Manba: https://www.magnific.com/free-vector/blue-technical-background-1_34293835.htm - bepul litsenziya, muallifni ko'rsatish shart (index.html pastki qismida ko'rsatilgan).
+  O'zgartirish: fon to'rtburchagi olib tashlangan, yo'llar niqob (mask) qilib mavzu rangiga bog'langan.
+img/bg/tarmoq.webp - fon: "Blue technology background creative lighting template" (Magnific, muallif flatart, id 34295570)
+  Manba: https://www.magnific.com/free-vector/blue-technology-background-creative-lighting-template-background-vector-illustration_34295570.htm - bepul litsenziya, muallifni ko'rsatish shart.
+  O'zgartirish: JPG 1920 px WebP ga o'tkazilgan; kunduzgi rejimda ranglar teskari qilingan.

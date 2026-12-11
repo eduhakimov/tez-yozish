@@ -159,6 +159,15 @@ const BUILD = {
     <filter id="dn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="1" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs>
     <rect width="1600" height="900" fill="url(#dp)"/><rect width="1600" height="900" fill="url(#dg)"/>
     <rect class="dk" width="1600" height="900" filter="url(#dn)" opacity=".2" style="mix-blend-mode:overlay"/><rect class="lt" width="1600" height="900" filter="url(#dn)" opacity=".1" style="mix-blend-mode:multiply"/>`,
+  /* Magnific: juicy_fish "Blue technical background 1" (sxema) - SVG niqob, rangi mavzudan olinadi */
+  sxema: () => `<defs><radialGradient id="sxg" cx=".2" cy=".1" r=".9"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient>
+    <mask id="sxm"><image href="img/bg/sxema.svg" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/></mask></defs>
+    <rect width="1600" height="900" style="fill:var(--bg)"/><rect width="1600" height="900" fill="url(#sxg)"/>
+    <rect class="dk" width="1600" height="900" mask="url(#sxm)" style="fill:var(--acc)" opacity=".45"/><rect class="lt" width="1600" height="900" mask="url(#sxm)" style="fill:var(--acc)" opacity=".4"/>`,
+  /* Magnific: flatart "Blue technology background creative lighting" (tarmoq) - rasm; kunduzgi rejimda teskari rang */
+  tarmoq: () => `<rect width="1600" height="900" style="fill:var(--bg)"/>
+    <image class="dk" href="img/bg/tarmoq.webp" width="1600" height="900" preserveAspectRatio="xMidYMid slice" opacity=".9"/>
+    <image class="lt" href="img/bg/tarmoq.webp" width="1600" height="900" preserveAspectRatio="xMidYMid slice" opacity=".55" style="filter:invert(1) hue-rotate(180deg)"/>`,
   contour: () => { let d = '';
     for (let i = 0; i < 17; i++) { const y = 300 + i * 38; let q = `M0 ${y}`;
       for (let x = 0; x <= 1600; x += 40) q += ` L${x} ${(y + Math.sin(x / 210 + i * .32) * (34 + i * 3.500) + Math.cos(x / 330 - i * .2) * 22) | 0}`;
@@ -186,7 +195,7 @@ export function applyScene(id) {
 
 /* ---------------- Ko'rinishlar: tayyor to'plam (ranglar tungi va kunduzgi + vektor fon) ----------------
    d = tungi, l = kunduzgi: [fon, karta foni, matn, xira matn, urg'u 1, urg'u 2, gradient ustidagi matn] */
-export const LOOK_CATS = [['asosiy', 'Asosiy'], ['fon', 'Zamonaviy fonlar'], ['fasl', 'Fasllar'], ['bayram', 'Bayramlar']];
+export const LOOK_CATS = [['asosiy', 'Asosiy'], ['fon', 'Zamonaviy fonlar'], ['kiber', 'Kiber va elektron'], ['fasl', 'Fasllar'], ['bayram', 'Bayramlar']];
 export const LOOKS = [
   { id: 'klassik', cat: 'asosiy', n: 'Klassik', sub: "Rang va fonni o'zingiz tanlaysiz", own: true,
     d: ['#0a0c14', '#10131f', '#eef0fa', '#9aa1bd', '#8b7cff', '#22d3ee', '#ffffff'], l: ['#f4f5fb', '#ffffff', '#161a33', '#5d6486', '#6d5bf0', '#0891b2', '#ffffff'] },
@@ -204,6 +213,10 @@ export const LOOKS = [
     d: ['#0b0d1a', '#121528', '#eceefa', '#9096b8', '#8b8cff', '#6ea8ff', '#ffffff'], l: ['#f4f4fb', '#ffffff', '#1a1a33', '#5f5f86', '#5b4ee0', '#3b82d6', '#ffffff'] },
   { id: 'kontur', cat: 'fon', n: 'Kontur', sub: "Topografik to'lqin chiziqlari", scene: 'contour',
     d: ['#0a0f10', '#111819', '#e8f0ef', '#869995', '#3fc1a5', '#6aa6f0', '#04140f'], l: ['#f1f6f5', '#ffffff', '#10201e', '#516662', '#12846c', '#2f6fc0', '#ffffff'] },
+  { id: 'sxema', cat: 'kiber', n: 'Sxema', sub: "Chip yo'llari va tugunlar", scene: 'sxema',
+    d: ['#0a1020', '#101830', '#e8efff', '#8a9bc4', '#4aa3ff', '#37e0d0', '#041428'], l: ['#f1f5fb', '#ffffff', '#101c33', '#56688a', '#1f6fd1', '#0f9a8e', '#ffffff'] },
+  { id: 'tarmoq', cat: 'kiber', n: 'Tarmoq', sub: "Yorug' tugunlar va aloqa chiziqlari", scene: 'tarmoq',
+    d: ['#070b1c', '#0e1430', '#e6ecff', '#8a96c2', '#5b8cff', '#46d6ff', '#04102a'], l: ['#f0f4fc', '#ffffff', '#0f1a36', '#56648c', '#2f5fe0', '#0a88b8', '#ffffff'] },
   { id: 'fasl', cat: 'fasl', n: 'Hozirgi fasl', sub: "Yil fasliga qarab o'zi almashadi", auto: true },
   { id: 'bahor', cat: 'fasl', n: 'Bahor', sub: 'Gullagan daraxtlar', scene: 'spring',
     d: ['#0b1410', '#111d17', '#eef7f0', '#8ea598', '#5fe39a', '#ff9ec7', '#062012'], l: ['#f0f8f1', '#ffffff', '#13261a', '#577060', '#1c9453', '#d0407a', '#ffffff'] },
