@@ -8,7 +8,7 @@ const V = '11.0.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
 export const enabled = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 
-let fb = null, user = null, ready = null, pushT = 0, status = 'idle';
+let fb = null, user = null, ready = null, pushT = 0, status = 'idle', paused = false;
 const subs = new Set();
 const emit = () => subs.forEach(f => f({ user, status }));
 export const onAuth = f => { subs.add(f); return () => subs.delete(f); };
@@ -28,7 +28,7 @@ export function init() {
   if (!enabled || ready) return ready;
   ready = load().then(f => {
     f.auth.onAuthStateChanged(f.au, async u => {
-      user = u; status = u ? 'sync' : 'idle'; emit();
+      user = u; paused = false; status = u ? 'sync' : 'idle'; emit();
       if (u) { try { await pull(); status = 'ok'; } catch (e) { status = 'err'; } emit(); }
     });
     Store.on(() => { if (user) { clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => { status = 'err'; emit(); }), 2500); } });
@@ -44,9 +44,9 @@ async function pull() {
 }
 
 async function push() {
-  if (!user || !fb) return;
+  if (!user || !fb || paused) return;
   const { fs, db } = fb, d = Store.data, xp = d.gm.xp || 0;
-  const name = (user.displayName || user.email || 'Foydalanuvchi').split('@')[0].slice(0, 24);
+  const name = ((d.settings.name || '').trim() || user.displayName || user.email || 'Foydalanuvchi').split('@')[0].slice(0, 24);
   await Promise.all([
     fs.setDoc(fs.doc(db, 'users', user.uid), { json: Store.exportJSON(), updated: Date.now() }),
     fs.setDoc(fs.doc(db, 'lb', user.uid), { name, xp, level: levelOf(xp), streak: d.gm.streak || 0, at: Date.now() })
@@ -60,6 +60,22 @@ export async function signInEmail(email, pass, create) {
   if (create) await auth.createUserWithEmailAndPassword(au, email, pass); else await auth.signInWithEmailAndPassword(au, email, pass);
 }
 export async function reset(email) { await init(); await fb.auth.sendPasswordResetEmail(fb.au, email); }
+/* Ismni o'zgartirgach reytingdagi nomni ham darhol yangilash */
+export async function syncNow() { if (user && fb) { await push(); } }
+/* Bulutdagi nusxani o'chirish: progress hujjati va reyting yozuvi. Sinxronizatsiya to'xtaydi (qayta kirgunча). */
+export async function deleteCloud() {
+  await init(); if (!user) return; paused = true; clearTimeout(pushT);
+  const { fs, db } = fb;
+  await Promise.all([fs.deleteDoc(fs.doc(db, 'users', user.uid)), fs.deleteDoc(fs.doc(db, 'lb', user.uid))]);
+  status = 'idle'; emit();
+}
+/* Hisobni butunlay o'chirish: bulutdagi ma'lumot va Firebase hisobi. Xavfsizlik uchun kerak bo'lsa Google bilan qayta tasdiqlanadi. */
+export async function deleteAccount() {
+  await init(); if (!user) return; const { auth } = fb, u = user;
+  await deleteCloud();
+  try { await u.delete(); }
+  catch (e) { if (e && e.code === 'auth/requires-recent-login') { await auth.reauthenticateWithPopup(u, new auth.GoogleAuthProvider()); await u.delete(); } else throw e; }
+}
 export async function signOut() { await init(); await fb.auth.signOut(fb.au); }
 
 /* Reyting: eng yuqori 25 ta XP */

@@ -50,12 +50,20 @@ const NAVIC = { home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0
 /* telefon: pastki menyudagi "Yana" varaqasi */
 function moreSheet() {
   const o = document.createElement('div'); o.className = 'modal in sheet';
-  o.innerHTML = `<div class="card-res"><h3>${t('nav_more')}</h3><div class="shl">${[['#/erkin', 'nav_free'], ['#/ielts', 'nav_ielts'], ['#/reyting', 'nav_rank'], ['#/daraja', 'lv_page'], ['#/qulaylik', 'nav_a11y'], ['#/sozlama', 'nav_set']].map(([h, k]) => `<a class="btn" href="${h}">${t(k)}</a>`).join('')}</div></div>`;
+  o.innerHTML = `<div class="card-res"><h3>${t('nav_more')}</h3><div class="shl">${[['#/erkin', 'nav_free'], ['#/ielts', 'nav_ielts'], ['#/reyting', 'nav_rank'], ['#/daraja', 'lv_page'], ['#/qulaylik', 'nav_a11y'], ['#/sozlama', 'nav_set']].map(([h, k]) => `<a class="btn" href="${h}">${t(k)}</a>`).join('')}${Cloud.enabled ? '<a class="btn pri" href="#/hisob">Hisobim / Kirish</a>' : ''}</div></div>`;
   document.body.appendChild(o); o.onclick = e => { if (e.target === o || e.target.closest('a')) o.remove(); };
+}
+const ICON_USER = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.500 20c.8-3.700 3.800-5.600 7.500-5.600s6.700 1.900 7.500 5.600"/></svg>';
+function accBtn() {
+  if (!Cloud.enabled) return '';
+  const u = Cloud.current().user;
+  if (!u) return `<a class="hacc" href="#/hisob" title="Hisobga kirish: natijalaringizni saqlang">${ICON_USER}<span>Kirish</span></a>`;
+  const nm = ((S().name || '').trim() || u.displayName || u.email || '?'), ini = esc(nm.trim().charAt(0).toUpperCase());
+  return `<a class="hacc in" href="#/hisob" title="Hisobim: ${esc(nm)}">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<i>${ini}</i>`}</a>`;
 }
 function hud() {
   const g = PG.state(), [a, b] = PG.levelSpan(g.level);
-  $('#hud').innerHTML = `<a class="hs ${g.streak ? 'on' : ''}" href="#/natija" title="${t('streak')}">${flame()}<b>${g.streak}</b></a>
+  $('#hud').innerHTML = accBtn() + `<a class="hs ${g.streak ? 'on' : ''}" href="#/natija" title="${t('streak')}">${flame()}<b>${g.streak}</b></a>
     <a class="hl" href="#/daraja" title="${t(PG.rankKey(g.level))}"><b>${g.level}</b><i><u style="width:${Math.round((g.xp - a) / (b - a) * 100)}%"></u></i></a>`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -166,7 +174,7 @@ function home() {
   const modes = `<section class="hx-modes">${[['#/sinov', ICON.test, t('m_test'), t('m_test_d')], ['#/oyin', ICONG(), t('m_game'), t('m_game_d')], ['#/erkin', ICON.free, t('m_free'), t('m_free_d')], ['#/ielts', '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"/></svg>', t('nav_ielts'), 'Inglizcha IELTS Writing matnlari bilan mashq']]
     .map(([h, ic, a, b]) => `<a class="hx-m" href="${h}"><i>${ic}</i><div><b>${a}</b><span>${b}</span></div></a>`).join('')}</section>
     <p class="hx-foot">${ret ? `<a href="#/joylashtirish">Joylashtirish testi</a>` : ''}<a href="#/qulaylik">${t('nav_a11y')}</a><a href="#/sozlama">${t('nav_set')}</a></p>`;
-  app.innerHTML = `<div class="hx">${hero}${statsRow}${course}${modes}</div>`;
+  app.innerHTML = `<div class="hx"><div id="hx-acc"></div>${hero}${statsRow}${course}${modes}</div>`;
   drawStage(tsi);
   app.querySelectorAll('.hx-ri').forEach(b => b.onclick = () => { drawStage(+b.dataset.si); if (matchMedia('(max-width:959px)').matches) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
   { const on = app.querySelector('.hx-ri.on'), rl = app.querySelector('.hx-rail'); if (on && rl) { rl.scrollLeft += on.getBoundingClientRect().left - rl.getBoundingClientRect().left - 4; if (rl.scrollHeight > rl.clientHeight + 4) rl.scrollTop += on.getBoundingClientRect().top - rl.getBoundingClientRect().top - 40; } }
@@ -186,7 +194,12 @@ function home() {
     else iv = setInterval(() => { if (hold > 0) { hold--; return; } k++; if (k > mq.length) { hold = 16; k = 0; } dm.textContent = mq.slice(0, k); if (k) flash(mq[k - 1]); }, 110);
   }
   const stopCy = startCyber(document.body, S().motion !== false);
-  cleanup = () => { clearInterval(iv); stopCy(); document.removeEventListener('click', shut); };
+  const accBan = () => { const b = $('#hx-acc'); if (!b) return; const u = Cloud.current().user;
+    if (!Cloud.enabled || u || S().accHide) { b.innerHTML = ''; return; }
+    b.innerHTML = `<div class="hx-ab"><i>${ICON_USER}</i><div><b>Natijalaringizni saqlab qo'ying</b><span>Google bilan kirsangiz, progress boshqa qurilmada ham davom etadi va reytingda qatnashasiz. Kirmasangiz ham mashq qilishingiz mumkin.</span></div><a class="btn pri" href="#/hisob">Kirish</a><button type="button" class="hx-x" aria-label="Yopish" title="Yopish">×</button></div>`;
+    b.querySelector('.hx-x').onclick = () => { Store.setting('accHide', true); accBan(); }; };
+  accBan(); const offAcc = Cloud.onAuth(accBan);
+  cleanup = () => { clearInterval(iv); stopCy(); document.removeEventListener('click', shut); offAcc(); };
 }
 
 /* ---------- yozish oynasi uchun umumiy qobiq ---------- */
@@ -551,7 +564,7 @@ function settings() {
       ${sw('sound', t('s_sound'))}${sw('voice', "Ovozli yo'l-yo'riq (ko'rsatma va natijalar o'qiladi)")}</div>
     <div class="scard"><h3>${t('s_data')}</h3>
       <div class="row"><label>Ismingiz (sertifikat uchun)</label><input id="nm" value="${esc(S().name || '')}" maxlength="40" placeholder="Ism Familiya"></div>
-      <div id="acc"></div>
+      <div class="acs"><div><b>Hisob va bulutda saqlash</b><span>Natijalarni boshqa qurilmada davom ettirish, reytingda qatnashish.</span></div><a class="btn pri" href="#/hisob">Hisobim</a></div>
       <p class="muted">Natijalar faqat shu brauzerda saqlanadi. Brauzer tozalansa yoki boshqa qurilmaga o'tsangiz, ularni yo'qotmaslik uchun vaqti-vaqti bilan faylga saqlab qo'ying.</p>
       <div class="acts"><button class="btn" id="exf">Faylga saqlash</button><button class="btn" id="imf">Fayldan tiklash</button>${installBtn ? `<button class="btn" id="inst">${t('install')}</button>` : ''}<button class="btn danger" id="rs">${t('s_reset')}</button><input type="file" id="imfile" accept="application/json,.json" hidden></div></div>
     <div class="scard"><h3>${t('g_more')}</h3>
@@ -561,7 +574,7 @@ function settings() {
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     const k = el.dataset.s; Store.setting(k, el.type === 'checkbox' ? el.checked : k === 'goal' ? +el.value : el.value); applySettings(); settings();
   });
-  account(); lookWire();
+  lookWire();
   app.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { Store.setting('kstyle', b.dataset.ks); applySettings(); settings(); });
   if ($('#nm')) $('#nm').onchange = e => Store.setting('name', e.target.value.trim());
   if ($('#inst')) $('#inst').onclick = () => { installBtn.prompt(); installBtn = null; settings(); };
@@ -629,29 +642,57 @@ function levels() {
 }
 
 /* ---------- hisob (Firebase) ---------- */
-function account() {
-  const box = $('#acc'); if (!box) return;
+function accountPage() {
+  app.innerHTML = `<section class="panel hb"><h1>Hisob</h1><div id="acp"></div></section>`;
+  const box = $('#acp');
   if (!Cloud.enabled) { box.innerHTML = `<p class="muted">${t('acc_off')}</p>`; return; }
+  let flash = '';
   const draw = ({ user, status }) => {
-    if (!document.body.contains(box)) { off(); return; }
+    if (!document.body.contains(box)) return;
     if (user) {
-      const st = { sync: t('acc_sync'), ok: t('acc_ok'), err: t('acc_bad'), idle: '' }[status] || '';
-      box.innerHTML = `<p>${t('acc_hi')}, <b>${(user.displayName || user.email || '').replace(/</g, '')}</b></p><p class="muted">${st}</p><div class="acts"><a class="btn" href="#/reyting">${t('nav_rank')}</a><button class="btn danger" id="so">${t('acc_out')}</button></div>`;
-      $('#so').onclick = () => Cloud.signOut();
-    } else {
-      box.innerHTML = `<div class="acts"><button class="btn pri" id="gg">${t('acc_in')}</button></div><p class="muted">${t('acc_or')}</p>
-        <div class="row"><input id="em" type="email" autocomplete="email" placeholder="${t('acc_email')}"></div>
-        <div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="${t('acc_pass')}"></div>
-        <div class="acts"><button class="btn pri" id="li">${t('acc_login')}</button><button class="btn" id="su">${t('acc_new')}</button><button class="btn" id="fp">${t('acc_reset')}</button></div><p class="muted" id="am"></p>`;
-      const msg = x => { $('#am').textContent = x; };
+      const d = Store.data, g = PG.state(), done = Object.values(d.progress).reduce((a, o) => a + Object.values(o).filter(x => x && x.stars > 0).length, 0);
+      const nm = (S().name || '').trim() || user.displayName || '', st = { sync: ['sync', 'Sinxronlanmoqda...'], ok: ['ok', 'Bulutga saqlangan'], err: ['err', "Bulutga ulanishda xato. Internetni tekshiring."], idle: ['idle', "Sinxronizatsiya to'xtatilgan"] }[status] || ['idle', ''];
+      box.innerHTML = `<div class="hb-me"><div class="hb-av">${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc((nm || user.email || '?').charAt(0).toUpperCase())}</i>`}</div>
+          <div class="hb-id"><h2>${esc(nm || 'Foydalanuvchi')}</h2><span>${esc(user.email || '')}</span><em class="hb-st ${st[0]}">${st[1]}</em></div>
+          <button class="btn" id="a-out">Chiqish</button></div>
+        <div class="hb-stats"><div><b>${g.level}</b><span>daraja</span></div><div><b>${g.xp}</b><span>XP</span></div><div><b>${g.streak}</b><span>kun ketma-ket</span></div><div><b>${done}</b><span>tugatilgan dars</span></div></div>
+        <div class="scard"><h3>Ismingiz</h3><p class="muted">Reytingda va sertifikatda shu ism ko'rinadi.</p>
+          <div class="row"><input id="a-nm" value="${esc(S().name || nm)}" maxlength="24" placeholder="Ism Familiya"><button class="btn pri" id="a-sv">Saqlash</button></div></div>
+        <div class="scard"><h3>Bulutda nimalar saqlanadi</h3>
+          <p class="muted">Faqat mashq natijalaringiz: darslardagi yulduzlar, tezlik, aniqlik, XP, daraja va sozlamalaringiz. Reytingga ism, XP, daraja va seriya chiqadi. Parolingiz bizda saqlanmaydi, kirish Google orqali o'tadi. Ma'lumot faqat sizga ochiq.</p>
+          <div class="acts"><a class="btn" href="#/reyting">Reytingni ko'rish</a><button class="btn" id="a-dl">Nusxasini yuklab olish</button></div></div>
+        <div class="scard dz"><h3>Ma'lumotni o'chirish</h3>
+          <p class="muted">Bulutdagi nusxani o'chirsangiz, natijalaringiz shu qurilmada qoladi, lekin boshqa qurilmaga o'tmaydi va reytingdan chiqasiz. Hisobni o'chirsangiz, bulut va hisob butunlay yo'qoladi.</p>
+          <div class="acts"><button class="btn danger" id="a-dc">Bulutdagi nusxani o'chirish</button><button class="btn danger" id="a-da">Hisobni butunlay o'chirish</button></div></div>
+        <p class="muted" id="a-msg">${flash}</p>`;
+      const msg = x => { flash = x; $('#a-msg').textContent = x; };
       const run = f => async () => { try { msg(''); await f(); } catch (e) { msg(t('acc_err')); } };
+      $('#a-out').onclick = run(async () => { await Cloud.signOut(); flash = 'Hisobdan chiqdingiz. Natijalaringiz shu qurilmada qoldi.'; });
+      $('#a-sv').onclick = run(async () => { const v = $('#a-nm').value.trim(); Store.setting('name', v); await Cloud.syncNow(); hud(); msg('Ism saqlandi.'); });
+      $('#a-dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Store.exportJSON()], { type: 'application/json' })); a.download = 'tez-yozish-natijalar.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+      $('#a-dc').onclick = run(async () => { if (!confirm("Bulutdagi nusxa va reyting yozuvi o'chiriladi. Natijalar shu qurilmada qoladi. Davom etamizmi?")) return; await Cloud.deleteCloud(); msg("Bulutdagi nusxa o'chirildi. Sinxronizatsiya to'xtatildi; qayta yoqish uchun chiqib, yana kiring."); });
+      $('#a-da').onclick = run(async () => { if (!confirm("Hisob va bulutdagi barcha ma'lumot BUTUNLAY o'chiriladi. Buni qaytarib bo'lmaydi. Davom etamizmi?")) return; await Cloud.deleteAccount(); flash = "Hisob o'chirildi. Natijalaringiz shu qurilmada qoldi."; });
+    } else {
+      box.innerHTML = `<div class="hb-hero"><div class="hb-why"><h2>Natijalaringiz yo'qolmasin</h2>
+          <p>Kirmasangiz ham mashq qilishingiz mumkin: natijalar shu brauzerda saqlanadi. Kirsangiz yana bir qancha qulaylik paydo bo'ladi:</p>
+          <ul class="hb-b"><li><b>Progress yo'qolmaydi.</b><span>Brauzer tozalansa yoki telefon almashsangiz ham qoladi.</span></li>
+            <li><b>Istalgan qurilmada davom eting.</b><span>Kompyuterda to'xtagan darsingizdan telefonda boshlaysiz.</span></li>
+            <li><b>Reytingda qatnashing.</b><span>Ismingiz va XP ballaringiz eng yaxshilar ro'yxatida chiqadi.</span></li>
+            <li><b>Ma'lumot sizniki.</b><span>Faqat mashq natijalari saqlanadi. Istagan vaqtda yuklab olasiz yoki o'chirasiz.</span></li></ul></div>
+        <div class="hb-form"><h3>Kirish</h3><button class="btn pri big" id="gg"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M21.600 12.200c0-.7-.1-1.400-.2-2H12v3.800h5.400a4.600 4.600 0 0 1-2 3v2.500h3.200c1.900-1.700 3-4.300 3-7.300z" opacity=".9"/><path fill="#fff" d="M12 22c2.700 0 5-.9 6.600-2.500l-3.200-2.500c-.9.600-2 1-3.400 1-2.600 0-4.800-1.800-5.600-4.100H3.100v2.600A10 10 0 0 0 12 22z" opacity=".8"/><path fill="#fff" d="M6.400 14c-.2-.6-.3-1.300-.3-2s.1-1.400.3-2V7.400H3.100a10 10 0 0 0 0 9.200z" opacity=".7"/><path fill="#fff" d="M12 5.900c1.500 0 2.800.5 3.800 1.500l2.900-2.900A10 10 0 0 0 3.100 7.400L6.400 10c.8-2.300 3-4.100 5.600-4.100z" opacity=".95"/></svg><span>Google bilan kirish</span></button>
+          <p class="muted hb-or">yoki email bilan</p>
+          <div class="row"><input id="em" type="email" autocomplete="email" placeholder="${t('acc_email')}"></div>
+          <div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="${t('acc_pass')}"></div>
+          <div class="acts"><button class="btn pri" id="li">${t('acc_login')}</button><button class="btn" id="su">${t('acc_new')}</button><button class="btn" id="fp">${t('acc_reset')}</button></div><p class="muted" id="am">${esc(flash)}</p></div></div>`;
+      const msg = x => { $('#am').textContent = x; };
+      const run = f => async () => { try { msg(''); await f(); } catch (e) { msg(e && e.code === 'auth/popup-closed-by-user' ? '' : t('acc_err')); } };
       $('#gg').onclick = run(() => Cloud.signInGoogle());
       $('#li').onclick = run(() => Cloud.signInEmail($('#em').value.trim(), $('#pw').value, false));
       $('#su').onclick = run(() => Cloud.signInEmail($('#em').value.trim(), $('#pw').value, true));
       $('#fp').onclick = run(async () => { await Cloud.reset($('#em').value.trim()); msg(t('acc_sent')); });
     }
   };
-  const off = Cloud.onAuth(draw);
+  const off = Cloud.onAuth(draw); cleanup = off;
   Cloud.init(); draw(Cloud.current());
 }
 
@@ -676,14 +717,15 @@ function route() {
   leave();
   const [, p, a, b] = location.hash.split('/');
   document.querySelectorAll('#nav a,#bnav a').forEach(x => x.classList.toggle('on', x.getAttribute('href') === '#/' + (p || '')));
-  { const mb = $('#bn-more'); if (mb) mb.classList.toggle('on', ['erkin', 'ielts', 'reyting', 'daraja', 'qulaylik', 'sozlama'].includes(p)); const sh = $('.sheet'); if (sh) sh.remove(); }
+  { const mb = $('#bn-more'); if (mb) mb.classList.toggle('on', ['erkin', 'ielts', 'reyting', 'daraja', 'qulaylik', 'sozlama', 'hisob'].includes(p)); const sh = $('.sheet'); if (sh) sh.remove(); }
   window.scrollTo(0, 0);
   if (p === 'dars' && LAYOUTS[a]) { if (S().layout !== a) Store.setting('layout', a); lesson(a, b); }
-  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'ielts') ielts(app); else if (p === 'natija') stats(); else if (p === 'sozlama') settings();
+  else if (p === 'sinov') test(); else if (p === 'oyin') rain(); else if (p === 'daraja') levels(); else if (p === 'joylashtirish') placement(); else if (p === 'qulaylik') accessibility(); else if (p === 'reyting') rank(); else if (p === 'erkin') free(); else if (p === 'ielts') ielts(app); else if (p === 'natija') stats(); else if (p === 'sozlama') settings(); else if (p === 'hisob') accountPage();
   else home();
 }
 applySettings();
 Cloud.init();
+Cloud.onAuth(() => hud());
 window.addEventListener('hashchange', route);
 { const fb = document.createElement('button'); fb.id = 'fbtn'; fb.title = 'Fikr-mulohaza'; fb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>'; document.body.appendChild(fb);
   fb.onclick = () => { const o = document.createElement('div'); o.className = 'modal in'; o.innerHTML = `<div class="card-res">${feedbackHTML()}</div>`; document.body.appendChild(o); wireFeedback(o).onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); }; }; }
