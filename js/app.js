@@ -70,7 +70,7 @@ const passedL = (lay, l) => { const r = Store.progressOf(lay)[l.id]; return !!((
 const placedOf = lay => { const v = Store.placedIdx(lay); return v === undefined ? -1 : v; };
 const cleared = (course, i) => passedL(course.layoutId, course.lessons[i]) || i <= placedOf(course.layoutId);
 function isUnlocked(course, i) {
-  if (S().unlock || i === 0) return true;
+  if (S().unlock || S().open !== false || i === 0) return true;
   return cleared(course, i - 1) || i <= placedOf(course.layoutId) + 1;
 }
 function courseState(layoutId) {
@@ -158,6 +158,7 @@ function home() {
     app.querySelectorAll('.hx-ri').forEach((b, i) => { b.classList.toggle('on', i === si); b.setAttribute('aria-pressed', String(i === si)); });
   };
   const course = `<section class="hx-course"><div class="hx-ch"><div><h2>Darslar</h2><p>${c.stages.length} bosqich · ${t('lessons_n', { a: done, b: total })} · ${t('stars_n', { n: starSum })}</p></div>
+      <form class="hx-jump" id="jump" autocomplete="off"><label for="jn">Darsga o'tish</label><input id="jn" type="number" inputmode="numeric" min="1" max="${total}" placeholder="1–${total}"><button class="btn pri" type="submit">O'tish</button></form>
       <div class="lsel"><button class="chip" id="lsel" aria-haspopup="true" aria-expanded="false" title="${t('layout_t')}">${L.name}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="lmenu" id="lmenu" hidden>${Object.values(LAYOUTS).map(X => `<button class="${X.id === lay ? 'on' : ''}" data-lay="${X.id}"><b>${X.name}</b><span>${X.sub}</span></button>`).join('')}</div></div></div>
     <div class="hx-cg"><nav class="hx-rail" aria-label="Bosqichlar">${rail}</nav><div class="hx-det" id="hx-det"></div></div></section>`;
@@ -168,7 +169,10 @@ function home() {
   app.innerHTML = `<div class="hx">${hero}${statsRow}${course}${modes}</div>`;
   drawStage(tsi);
   app.querySelectorAll('.hx-ri').forEach(b => b.onclick = () => { drawStage(+b.dataset.si); if (matchMedia('(max-width:959px)').matches) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-  { const on = app.querySelector('.hx-ri.on'), rl = app.querySelector('.hx-rail'); if (on && rl) { rl.scrollLeft += on.getBoundingClientRect().left - rl.getBoundingClientRect().left - 4; } }
+  { const on = app.querySelector('.hx-ri.on'), rl = app.querySelector('.hx-rail'); if (on && rl) { rl.scrollLeft += on.getBoundingClientRect().left - rl.getBoundingClientRect().left - 4; if (rl.scrollHeight > rl.clientHeight + 4) rl.scrollTop += on.getBoundingClientRect().top - rl.getBoundingClientRect().top - 40; } }
+  { const jf = $('#jump'); if (jf) jf.onsubmit = e => { e.preventDefault(); const n = Math.max(1, Math.min(total, parseInt($('#jn').value, 10) || 0)); if (!n) return; const l = c.lessons[n - 1];
+      if (isUnlocked(c, n - 1)) { location.hash = `#/dars/${lay}/${l.id}`; return; }
+      drawStage(c.stages.findIndex(sg => sg.id === l.stage)); { let e = $('#jnote'); if (!e) { e = document.createElement('p'); e.id = 'jnote'; e.className = 'hx-note'; app.querySelector('.hx-ch').after(e); } e.textContent = `${n}-dars hali qulflangan: oldingi darslarni tugating yoki Sozlamalarda "Barcha darslar ochiq"ni yoqing.`; } } }
   app.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { Store.setting('layout', b.dataset.lay); leave(); home(); });
   const ls = $('#lsel'), lm = $('#lmenu'), shut = e => { if (!e.target.closest('.lsel')) { lm.hidden = true; ls.setAttribute('aria-expanded', 'false'); } };
   ls.onclick = () => { lm.hidden = !lm.hidden; ls.setAttribute('aria-expanded', String(!lm.hidden)); };
@@ -551,6 +555,7 @@ function settings() {
       <p class="muted">Natijalar faqat shu brauzerda saqlanadi. Brauzer tozalansa yoki boshqa qurilmaga o'tsangiz, ularni yo'qotmaslik uchun vaqti-vaqti bilan faylga saqlab qo'ying.</p>
       <div class="acts"><button class="btn" id="exf">Faylga saqlash</button><button class="btn" id="imf">Fayldan tiklash</button>${installBtn ? `<button class="btn" id="inst">${t('install')}</button>` : ''}<button class="btn danger" id="rs">${t('s_reset')}</button><input type="file" id="imfile" accept="application/json,.json" hidden></div></div>
     <div class="scard"><h3>${t('g_more')}</h3>
+      ${sw('open', "Barcha darslar ochiq: istalgan darsdan boshlash mumkin")}
       ${sw('unlock', t('s_unlock'))}
       <div class="acts"><a class="btn" href="#/qulaylik">Qulaylik rejimlari</a><a class="btn" href="#/joylashtirish">Joylashtirish testi</a></div></div></section>`;
   app.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {

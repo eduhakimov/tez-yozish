@@ -269,6 +269,87 @@ export function buildCourse(layoutId) {
     stages.push(st);
   }
 
+  /* ===== Kengaytma: marafonlar (jami 600 dan ortiq dars). Hammasi urug'langan tasodifiy sondan, har doim bir xil chiqadi. ===== */
+  const series = (idp, titleOf, descOf, total, per, fn) => {
+    for (let s = 0; s * per < total; s++) {
+      const st = { id: idp + (s + 1), title: titleOf(s), desc: descOf(s), lessons: [] };
+      for (let k = 0; k < per && s * per + k < total; k++) fn(st, s * per + k, k, s);
+      stages.push(st);
+    }
+  };
+  const realW = pool(L).filter(w => w.length >= 3 && [...w].every(c => L.char[c]));
+  const SRX = srcOf(L);
+  const sentsX = [...SRX.mq, ...SRX.gp].map(s => sanitize(L, convert(s, L.script))).filter(s => s.length > 12);
+  const pseudoSent = r => {
+    const n = 4 + Math.floor(r() * 5), a = [];
+    for (let i = 0; i < n; i++) a.push(pick(r, realW));
+    let s = cap(a[0]); for (let i = 1; i < n; i++) s += (r() < 0.18 ? ', ' : ' ') + a[i];
+    return s + pick(r, ['.', '.', '.', '?', '!']);
+  };
+  const ngramsOf = n => {
+    const m = {}; realW.forEach(w => { for (let i = 0; i + n <= w.length; i++) { const g = w.slice(i, i + n); if ([...g].every(isLetter)) m[g] = (m[g] || 0) + 1; } });
+    return Object.entries(m).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]);
+  };
+
+  // Juftlik va uchlik mashqlari: eng ko'p uchraydigan harf birikmalari
+  [[2, 'jb', 'Juftliklar', 60], [3, 'jt', 'Uchliklar', 40]].forEach(([n, idp, label, cnt]) => {
+    const gs = ngramsOf(n).slice(0, cnt), pairs = []; for (let i = 0; i + 1 < gs.length; i += 2) pairs.push([gs[i], gs[i + 1]]);
+    series('z' + idp, s => `${label} mashqi ${s + 1}`, () => `Tilda eng ko'p uchraydigan ${n === 2 ? 'ikki' : 'uch'} harfli birikmalar: ularni qo'lga o'rgating.`, pairs.length, 15, (st, i) => {
+      const r = rng(`${layoutId}${idp}${i}`), p = pairs[i], out = [];
+      for (let round = 0; round < 2; round++) p.forEach(g => {
+        out.push(`${g} ${g} ${g}`);
+        const ws = realW.filter(w => w.includes(g)); for (let k = 0; k < 3 && ws.length; k++) out.push(pick(r, ws));
+      });
+      mk(st, `${idp}${i + 1}`, `${label}: ${p.join(', ')}`, 'words', 'text', out.join(' '), 14 + Math.floor(i / 6));
+    });
+  });
+
+  // So'z marafoni: 7 daraja x 20 dars (qisqa so'zlardan eng uzunigacha)
+  const WL = [[3, 4, "Qisqa so'zlar"], [4, 5, "O'rtacha so'zlar"], [5, 6, "Oddiy so'zlar"], [5, 7, "Uzunroq so'zlar"], [6, 8, "Uzun so'zlar"], [7, 10, "Juda uzun so'zlar"], [8, 18, "Eng uzun so'zlar"]];
+  series('zsm', s => `So'z marafoni: ${WL[s][2].toLowerCase()}`, s => `${WL[s][0]}-${WL[s][1]} harfli so'zlar bilan 20 ta mashq. Har keyingisi biroz uzunroq.`, 140, 20, (st, i, k, s) => {
+    let [lo, hi] = WL[s], ws = realW.filter(w => w.length >= lo && w.length <= hi);
+    if (ws.length < 30) ws = realW.filter(w => w.length >= lo - 1);
+    if (ws.length < 30) ws = realW;
+    const r = rng(`${layoutId}sm${i}`), target = 110 + k * 5, o = []; let len = 0, last = '';
+    while (len < target) { const w = pick(r, ws); if (w === last) continue; o.push(w); last = w; len += w.length + 1; }
+    mk(st, `sm${i + 1}`, `So'zlar ${i + 1}`, 'words', 'text', o.join(' '), 14 + s * 2 + Math.floor(k / 7));
+  });
+
+  // Raqamlar marafoni: sonlar, telefon, narx, sana, vaqt, kodlar
+  series('znm', s => `Raqamlar marafoni ${s + 1}`, () => "Telefon raqamlari, narxlar, sana va vaqt, kodlar: kundalik hayotdagi raqamlar.", 30, 15, (st, i) => {
+    const r = rng(`${layoutId}nm${i}`), d = n => Array.from({ length: n }, () => Math.floor(r() * 10)).join(''), kind = i % 6, o = [];
+    for (let k = 0; k < 9; k++) {
+      if (kind === 0) o.push(d(4 + (i % 3)));
+      else if (kind === 1) o.push(`+998 ${pick(r, ['90', '91', '93', '94', '97', '99', '33', '88'])} ${d(3)} ${d(2)} ${d(2)}`);
+      else if (kind === 2) o.push(`${Math.floor(r() * 90) + 1} ${d(3)} ${L.script === 'en' ? 'USD' : convert("so'm", L.script)}`);
+      else if (kind === 3) o.push(`${String(Math.floor(r() * 28) + 1).padStart(2, '0')}.${String(Math.floor(r() * 12) + 1).padStart(2, '0')}.${2000 + Math.floor(r() * 30)}`);
+      else if (kind === 4) o.push(`${String(Math.floor(r() * 24)).padStart(2, '0')}:${String(Math.floor(r() * 60)).padStart(2, '0')}`);
+      else o.push(`${pick(r, ['A', 'B', 'K', 'M', 'T'])}${d(2)}${pick(r, ['X', 'D', 'R', 'S'])}${d(3)}`);
+    }
+    const T = ['Sonlar', 'Telefon raqamlari', 'Narxlar', 'Sanalar', 'Vaqt', 'Kodlar'][kind];
+    mk(st, `nm${i + 1}`, `${T} ${Math.floor(i / 6) + 1}`, 'words', 'text', sanitize(L, o.join(' ')), 10 + Math.floor(i / 6) * 2);
+  });
+
+  // Tinish belgilari marafoni: katta harf, vergul, nuqta, savol va undov
+  series('zkm', s => `Gap va tinish belgilari ${s + 1}`, () => "Katta harf bilan boshlanadigan gaplar, vergul, nuqta, savol va undov belgilari.", 30, 15, (st, i) => {
+    const r = rng(`${layoutId}km${i}`), o = []; for (let k = 0; k < 3 + Math.floor(i / 8); k++) o.push(pseudoSent(r));
+    mk(st, `km${i + 1}`, `Gaplar ${i + 1}`, 'words', 'text', sanitize(L, o.join(' ')), 16 + Math.floor(i / 5));
+  });
+
+  // Matn marafoni: haqiqiy gaplar va hosil qilingan gaplar, uzunligi asta-sekin oshadi
+  series('ztm', s => `Matn marafoni ${s + 1}`, s => `Uzun matnlar: ${s === 0 ? 'qisqa' : s < 3 ? "o'rtacha" : s < 5 ? 'uzun' : 'juda uzun'} parchalar bilan chidamlilik va tezlikni oshiring.`, 140, 20, (st, i) => {
+    const r = rng(`${layoutId}tm${i}`), target = 180 + Math.round(i * 3.6); let s = '';
+    const used = new Set(); while (s.length < target) { let x = sentsX.length && r() < 0.45 ? pick(r, sentsX) : pseudoSent(r); if (used.has(x)) x = pseudoSent(r); used.add(x); s += (s ? ' ' : '') + x; }
+    mk(st, `tm${i + 1}`, `Matn ${i + 1}`, 'text', 'text', s, 20 + Math.floor(i / 6));
+  });
+
+  // Nazorat sinovlari: yulduz uchun qat'iy maqsad, aralash so'zlar
+  series('zns', s => `Nazorat sinovlari ${s + 1}`, () => "Qisqa nazorat sinovlari: aniqlik va tezlikni o'lchang.", 40, 20, (st, i) => {
+    const r = rng(`${layoutId}ns${i}`), target = 200 + i * 5, o = []; let len = 0;
+    while (len < target) { const w = pick(r, realW); o.push(w); len += w.length + 1; }
+    mk(st, `ns${i + 1}`, `Nazorat ${i + 1}`, 'words', 'text', cap(o.join(' ')) + '.', 20 + Math.floor(i / 3), { test: true });
+  });
+
   // Tezlik darajalari
   {
     const st = { id: 'v', title: 'Tezlik darajalari', desc: "Uzun matnlar: tezlik maqsadi bosqichma-bosqich 20 dan 60 so'z/daqiqagacha oshadi.", lessons: [] };
@@ -279,6 +360,13 @@ export function buildCourse(layoutId) {
     });
     stages.push(st);
   }
+
+  // Tezlik zinapoyasi: 50 pog'ona, 20 dan 118 so'z/daqiqagacha
+  series('zsz', s => `Tezlik zinapoyasi ${s + 1}`, s => `${20 + s * 20}-${38 + s * 20} so'z/daqiqa maqsadlari: uzun matnlarda barqaror tezlik.`, 50, 10, (st, i) => {
+    const g = 20 + i * 2, kinds = ['hikoya', 'maqol', 'gap'], text = testText(layoutId, kinds[i % 3], 500 + i), len = Math.min(720, Math.max(260, Math.round(g * 5.5)));
+    let cut = text.slice(0, len); const sp = cut.lastIndexOf(' '); if (sp > len * 0.6) cut = cut.slice(0, sp);
+    mk(st, 'sz' + (i + 1), `${g} so'z/daqiqa`, 'text', 'text', cut.trim(), g, { speed: true });
+  });
 
   const lessons = []; const byId = {};
   stages.forEach(s => s.lessons.forEach(l => { l.n = lessons.length + 1; lessons.push(l); byId[l.id] = l; }));
