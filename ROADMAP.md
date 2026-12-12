@@ -20,5 +20,5 @@
 5. Shriftlarni o'z domenidan berish (Google Fonts'ga bog'liqlikni olib tashlash).
 
 ## Tekshirish
-`node --test tests/` — kurs butunligi (har bir matn yozib bo'ladimi), dvigatel hisobi, oflayn kesh ro'yxati.
+`node --test tests/*.test.mjs` — kurs butunligi (har bir matn yozib bo'ladimi), dvigatel hisobi, oflayn kesh ro'yxati.
 Belgilar: `python tools/make-assets.py`.
