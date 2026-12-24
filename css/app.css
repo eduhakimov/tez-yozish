@@ -25,14 +25,14 @@ body{margin:0;min-height:100vh;color:var(--fg);font:500 16px/1.55 var(--fb);
 :root[data-theme=light] body{background:radial-gradient(900px 500px at 10% -10%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),radial-gradient(800px 500px at 100% 0,color-mix(in srgb,var(--acc2) 10%,transparent),transparent 55%),var(--bg)}
 a{color:inherit;text-decoration:none} button{font:inherit;color:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 72%,transparent);border-bottom:1px solid var(--line)}
-.top .in{max-width:1100px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:18px}
+.top .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .logo i{width:30px;height:30px;border-radius:13px;background:var(--grad);display:grid;place-items:center;color:var(--on,#fff);font:800 14px var(--fb);font-style:normal}
 #nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
-#nav a{padding:7px 13px;border-radius:999px;color:var(--mut);font-weight:600;font-size:14.5px;white-space:nowrap}
+#nav a{padding:7px 10px;border-radius:999px;color:var(--mut);font-weight:600;font-size:14.5px;white-space:nowrap}
 #nav a:hover{color:var(--fg);background:var(--surf)} #nav a.on{color:var(--fg);background:var(--surf2)}
 #site{font-size:13px;color:var(--mut);white-space:nowrap} #site:hover{color:var(--fg)}
-main{max-width:1100px;margin:0 auto;padding:28px 18px 70px}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 70px}
 h1{margin:0 0 10px;font-size:clamp(28px,4.4vw,46px);line-height:1.08;letter-spacing:-.03em}
 .hero{padding:26px 0 8px} .hero p{color:var(--mut);max-width:680px;margin:0 0 22px;font-size:17px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
@@ -521,7 +521,7 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 .cell.cur .cl,.cell.open .cl{color:var(--fg)}
 .hero2+.hgrid{margin-top:32px}
 @media(min-width:1100px){
-  main:has(.hgrid),.top .in{max-width:1280px}
+  main:has(.hgrid),.top .in{max-width:1180px}
   .hgrid{grid-template-columns:300px minmax(0,1fr)}
   .side{grid-template-columns:1fr;position:sticky;top:84px}
 }
@@ -641,7 +641,7 @@ a.cell:hover{background:var(--surf);transform:translateY(-2px)}
 /* kiber fon (bosh sahifa) */
 .cyb{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(100vw,1600px);pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 
-.credit{max-width:1100px;margin:-34px auto 0;padding:0 18px 26px;font-size:11.5px;color:var(--mut);opacity:.7;text-align:center} .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.credit{max-width:1180px;margin:-34px auto 0;padding:0 20px 26px;font-size:11.5px;color:var(--mut);opacity:.7;text-align:center} .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:700px){.credit{margin-top:0;padding-bottom:84px}} body:has(#lw) .credit{display:none}
 
 /* kartali mashq: butun matn ko'rinadi, so'zlar qatorga o'ralib markazlanadi */
@@ -746,7 +746,7 @@ a.hx-ls:hover{background:var(--surf2);border-color:color-mix(in srgb,var(--sc) 5
 .hx-m>div{min-width:0;display:grid;gap:2px} .hx-m b{font-size:15px;letter-spacing:-.01em} .hx-m span{font-size:12.5px;line-height:1.35;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hx-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 24px;margin:4px 0 0;font-size:13px;font-weight:600} .hx-foot a{color:var(--mut)} .hx-foot a:hover{color:var(--fg)}
 .hx a:focus-visible,.hx button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-@media(min-width:1100px){main:has(.hx){max-width:1280px}}
+@media(min-width:1100px){main:has(.hx){max-width:1180px}}
 @media(max-width:1099px){
   .hx-hero{grid-template-columns:1fr;gap:28px;padding:28px} .hx-kb{max-width:560px;width:100%;justify-self:center}
   .hx-stats,.hx-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -794,3 +794,5 @@ a.hx-ls:hover{background:var(--surf2);border-color:color-mix(in srgb,var(--sc) 5
 .hb .acp-form,.hb-form{padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--surf)}
 .hb .row{border:0;padding:0;margin:0 0 10px;display:block} .hb .scard .row{display:flex;margin:0 0 10px}
 .hb .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start;margin-top:6px}
+/* Sarlavha 1140px ga sig'sin: menyu to'liq ko'rinadi, asosiy sayt havolasi faqat belgi */
+@media(min-width:1000px){#nav{gap:0} #nav a{padding:7px 9px;font-size:14px} .top .in{gap:12px} #site span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
