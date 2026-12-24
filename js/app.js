@@ -656,13 +656,13 @@ function accountPage() {
           <div class="hb-id"><h2>${esc(nm || 'Foydalanuvchi')}</h2><span>${esc(user.email || '')}</span><em class="hb-st ${st[0]}">${st[1]}</em></div>
           <button class="btn" id="a-out">Chiqish</button></div>
         <div class="hb-stats"><div><b>${g.level}</b><span>daraja</span></div><div><b>${g.xp}</b><span>XP</span></div><div><b>${g.streak}</b><span>kun ketma-ket</span></div><div><b>${done}</b><span>tugatilgan dars</span></div></div>
-        <div class="scard"><h3>Ismingiz</h3><p class="muted">Reytingda va sertifikatda shu ism ko'rinadi.</p>
+        <div class="scard"><h3>Ismingiz</h3><p class="muted">Sertifikatda to'liq yoziladi. Reytingda hammaga faqat ism va familiyaning bosh harfi ko'rinadi, masalan: Aziz K.</p>
           <div class="row"><input id="a-nm" value="${esc(S().name || nm)}" maxlength="24" placeholder="Ism Familiya"><button class="btn pri" id="a-sv">Saqlash</button></div></div>
         <div class="scard"><h3>Bulutda nimalar saqlanadi</h3>
-          <p class="muted">Faqat mashq natijalaringiz: darslardagi yulduzlar, tezlik, aniqlik, XP, daraja va sozlamalaringiz. Reytingga ism, XP, daraja va seriya chiqadi. Parolingiz bizda saqlanmaydi, kirish Google orqali o'tadi. Ma'lumot faqat sizga ochiq.</p>
+          <p class="muted">Faqat mashq natijalaringiz: darslardagi yulduzlar, tezlik, aniqlik, XP, daraja va sozlamalaringiz. Reytingga ism, XP, daraja va seriya chiqadi. Parolingiz bizda saqlanmaydi, kirish Google orqali o'tadi. Reytingdan boshqa ma'lumot boshqalarga ko'rinmaydi.</p>
           <div class="acts"><a class="btn" href="#/reyting">Reytingni ko'rish</a><button class="btn" id="a-dl">Nusxasini yuklab olish</button></div></div>
         <div class="scard dz"><h3>Ma'lumotni o'chirish</h3>
-          <p class="muted">Bulutdagi nusxani o'chirsangiz, natijalaringiz shu qurilmada qoladi, lekin boshqa qurilmaga o'tmaydi va reytingdan chiqasiz. Hisobni o'chirsangiz, bulut va hisob butunlay yo'qoladi.</p>
+          <p class="muted">Bulutdagi nusxani o'chirsangiz, natijalaringiz shu qurilmada qoladi, lekin boshqa qurilmaga o'tmaydi va reytingdan chiqasiz. Hisobni o'chirsangiz, hisob va saytdagi barcha darslar bo'yicha bulutdagi natijalar butunlay yo'qoladi.</p>
           <div class="acts"><button class="btn danger" id="a-dc">Bulutdagi nusxani o'chirish</button><button class="btn danger" id="a-da">Hisobni butunlay o'chirish</button></div></div>
         <p class="muted" id="a-msg">${flash}</p>`;
       const msg = x => { flash = x; $('#a-msg').textContent = x; };
@@ -671,7 +671,7 @@ function accountPage() {
       $('#a-sv').onclick = run(async () => { const v = $('#a-nm').value.trim(); Store.setting('name', v); await Cloud.syncNow(); hud(); msg('Ism saqlandi.'); });
       $('#a-dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Store.exportJSON()], { type: 'application/json' })); a.download = 'tez-yozish-natijalar.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
       $('#a-dc').onclick = run(async () => { if (!confirm("Bulutdagi nusxa va reyting yozuvi o'chiriladi. Natijalar shu qurilmada qoladi. Davom etamizmi?")) return; await Cloud.deleteCloud(); msg("Bulutdagi nusxa o'chirildi. Sinxronizatsiya to'xtatildi; qayta yoqish uchun chiqib, yana kiring."); });
-      $('#a-da').onclick = run(async () => { if (!confirm("Hisob va bulutdagi barcha ma'lumot BUTUNLAY o'chiriladi. Buni qaytarib bo'lmaydi. Davom etamizmi?")) return; await Cloud.deleteAccount(); flash = "Hisob o'chirildi. Natijalaringiz shu qurilmada qoldi."; });
+      $('#a-da').onclick = run(async () => { if (!confirm("Hisob va barcha darslar bo'yicha bulutdagi natijalar BUTUNLAY o'chiriladi. Buni qaytarib bo'lmaydi. Davom etamizmi?")) return; await Cloud.deleteAccount(); flash = "Hisob o'chirildi. Natijalaringiz shu qurilmada qoldi."; });
     } else {
       box.innerHTML = `<div class="hb-hero"><div class="hb-why"><h2>Natijalaringiz yo'qolmasin</h2>
           <p>Kirmasangiz ham mashq qilishingiz mumkin: natijalar shu brauzerda saqlanadi. Kirsangiz yana bir qancha qulaylik paydo bo'ladi:</p>
