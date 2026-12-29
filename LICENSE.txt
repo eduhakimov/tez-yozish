@@ -10,7 +10,7 @@ O'ZBEKCHA (qisqacha)
 Ushbu ilova va uning barcha materiallari (dastur kodi, matnlar, rasmlar,
 dizayn, interaktiv mashqlar, testlar va boshqalar) muallifning mulki bo'lib,
 O'zbekiston Respublikasining mualliflik huquqi to'g'risidagi qonunlari va
-xalqaro shartnomalar bilan himoyalangan. Ilovadan https://eduhakimov.github.io/tez-yozish/
+xalqaro shartnomalar bilan himoyalangan. Ilovadan https://eduhakimov.uz/tez-yozish/
 manzilida shaxsiy o'rganish uchun bepul foydalanish mumkin. Muallifning
 yozma ruxsatisiz nusxa ko'chirish, boshqa joyga qayta joylash, o'zgartirish,
 tarqatish va tijorat maqsadida foydalanish taqiqlanadi.
@@ -20,7 +20,7 @@ tarqatish va tijorat maqsadida foydalanish taqiqlanadi.
 дизайн, интерактивные упражнения, тесты и прочее) являются собственностью
 автора и охраняются законодательством Республики Узбекистан об авторском
 праве и международными договорами. Пользоваться приложением по адресу
-https://eduhakimov.github.io/tez-yozish/ для личного обучения можно бесплатно. Копирование,
+https://eduhakimov.uz/tez-yozish/ для личного обучения можно бесплатно. Копирование,
 размещение в другом месте, изменение, распространение и коммерческое
 использование без письменного разрешения автора запрещены.
 --------------------------------------------------------------------------
@@ -38,7 +38,7 @@ ENGLISH (governing text)
    Convention for the Protection of Literary and Artistic Works.
 
 3. Permitted and prohibited use. You may use the application free of
-   charge at https://eduhakimov.github.io/tez-yozish/ for personal study, and view the
+   charge at https://eduhakimov.uz/tez-yozish/ for personal study, and view the
    contents of this repository. Without the prior written permission of
    the copyright holder you may NOT copy, reproduce, re-host, modify,
    translate, adapt, publish, distribute, sublicense, sell, or otherwise

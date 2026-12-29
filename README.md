@@ -2,7 +2,7 @@
 
 O'zbek tilida klaviaturada tez va xatosiz yozishni o'rgatuvchi bepul trenajyor: lotin, yangi alifbo (ş ç ö ğ) va kirill (ў қ ғ ҳ). Bosqichma-bosqich darslar, yulduzlar, vaqtli sinov, erkin matn, xatolar tahlili.
 
-**Ochish:** https://eduhakimov.github.io/tez-yozish/
+**Ochish:** https://eduhakimov.uz/tez-yozish/
 
 Tashqi kutubxonasiz: sof HTML/CSS/JS (ES modullar). Mahalliy sinash: `python -m http.server` va `http://localhost:8000/`.
 

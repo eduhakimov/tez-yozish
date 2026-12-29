@@ -167,7 +167,7 @@ export function certSVG(c) {
   <text x="500" y="500" text-anchor="middle" font-size="40" font-weight="800" fill="url(#a)">${esc(c.title)}</text>
   <g font-size="22" text-anchor="middle" fill="#fff" font-weight="800"><text x="320" y="568">${r1(c.wpm)} so'z/daq</text><text x="500" y="568">${r1(c.acc)}%</text><text x="680" y="568">${esc(lay)}</text></g>
   <g font-size="14" text-anchor="middle" fill="#9aa1bd"><text x="320" y="592">tezlik</text><text x="500" y="592">aniqlik</text><text x="680" y="592">yozuv</text></g>
-  <text x="500" y="636" text-anchor="middle" font-size="15" fill="#6b7290">${fmtDate(c.at)} · Tez yozish · eduhakimov.github.io/tez-yozish</text></svg>`;
+  <text x="500" y="636" text-anchor="middle" font-size="15" fill="#6b7290">${fmtDate(c.at)} · Tez yozish · eduhakimov.uz/tez-yozish</text></svg>`;
 }
 export function downloadCert(c) {
   const svg = certSVG(c), img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
